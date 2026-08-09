@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Screen receiver - Meeting Scribe kiosk</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      video {
+        width: 100vw;
+        height: 100vh;
+        object-fit: contain;
+        background: #000;
+      }
+      #idle {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #444;
+        font-family: system-ui, sans-serif;
+        font-size: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="idle">Waiting for a presenter…</div>
+    <video id="v" autoplay playsinline muted></video>
+    <script src="/static/js/screen-rtc.js"></script>
+    <script src="/static/js/screen-receiver.js"></script>
+  </body>
+</html>

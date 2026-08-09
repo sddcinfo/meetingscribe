@@ -1,0 +1,144 @@
+# Improvement eval-suite variant matrix.
+#
+# Each variant is one A/B row scored against `baseline`. No real meeting IDs or
+# transcript content here: the corpus is discovered at runtime from --corpus-dir,
+# and abstract fixture roles (interpreter/wer) map to real meetings only via the
+# OFF-repo labels under $SDDC_EVAL_REFS. Gates compare a metric's delta vs
+# baseline: direction=lower means smaller is better; max_regression_pct is how
+# much worse than baseline is tolerated before the gate fails.
+
+baseline:
+  label: baseline
+  exec_path: live-replay
+  env:
+    SCRIBE_ASR_SEGMENTER: fixed
+    SCRIBE_ASR_BUFFER_SECONDS: "3.5"
+    # Pin the pre-change defaults so each A/B row keeps measuring its own delta
+    # even after a win is promoted to the product default (romaji guard -> on,
+    # strip-generic-speakers -> on). The baseline is "behavior before this suite".
+    SCRIBE_ROMAJI_GUARD: shadow
+    SCRIBE_SUMMARY_STRIP_GENERIC_SPEAKERS: "0"
+  translate_context_window: 0
+  asr_transport: chat
+  asr_temperature: 0.0
+  translate_temperature: 0.0
+  seed: 1234
+
+variants:
+  # --- v1: sentence/pause-aware segmentation (live ASR path) --------------
+  - id: v1_vad_segmentation
+    stage: asr
+    exec_path: live-replay
+    env:
+      SCRIBE_ASR_SEGMENTER: vad
+      # Iteration 2. Iter 1 (min1800/pause450/rms0.0035/max7000) went bimodal on
+      # the town hall: stdev 226->1967ms, fragment 0.0109->0.0157 and translate
+      # p95 510->705 both regressed. Tiny fragments slipped under the low floor
+      # while no-pause stretches rode the 7s cap. So: raise the floor to 2.5s (no
+      # sub-clause flush), demand a clearer 600ms gap, tighten the silence RMS to
+      # 0.0025 (do not cut on soft speech), and drop the cap to 6s to pull the
+      # latency tail back under the gate.
+      SCRIBE_ASR_VAD_MIN_MS: "2500"
+      SCRIBE_ASR_VAD_PAUSE_MS: "600"
+      SCRIBE_ASR_VAD_SILENCE_RMS: "0.0025"
+      SCRIBE_ASR_VAD_MAX_MS: "6000"
+    self_check: duration_distribution_changed
+    gates:
+      fragment.rate: {direction: lower, max_regression_pct: 0}
+      sign_inversion.rate: {direction: lower, max_regression_pct: 0}
+      latency.translate_p95_ms: {direction: lower, max_regression_pct: 20}
+
+  - id: v1_buffer_2_5
+    stage: asr
+    exec_path: live-replay
+    env: {SCRIBE_ASR_BUFFER_SECONDS: "2.5"}
+    self_check: duration_distribution_changed
+    gates:
+      fragment.rate: {direction: lower, max_regression_pct: 10}
+
+  - id: v1_buffer_5_0
+    stage: asr
+    exec_path: live-replay
+    env: {SCRIBE_ASR_BUFFER_SECONDS: "5.0"}
+    self_check: duration_distribution_changed
+    gates:
+      fragment.rate: {direction: lower, max_regression_pct: 10}
+
+  # --- v2: context-windowed MT -------------------------------------------
+  # translate-only re-translates the interpreter-window EN segments offline
+  # (fast, no re-ASR). The authoritative live number (real queue/context
+  # binding) comes from re-running this row as live-replay under --enable-live.
+  - id: v2_context_mt
+    stage: translate
+    exec_path: translate-only
+    translate_context_window: 4
+    gates:
+      mt.bleu: {direction: higher, max_regression_pct: 0}
+      latency.translate_p95_ms: {direction: lower, max_regression_pct: 25}
+
+  # --- v3a: GLOBAL rolling-language + guard (transcriptions transport) ----
+  - id: v3a_global_lang
+    stage: asr
+    exec_path: live-replay
+    asr_transport: transcriptions
+    env: {SCRIBE_ROMAJI_GUARD: "on"}
+    repeats: 3            # no seed on transcriptions -> report variance bands
+    self_check: language_history_consulted
+    gates:
+      language_misdetect.rate: {direction: lower, max_regression_pct: 10}
+      hallucination.rate: {direction: lower, max_regression_pct: 10}
+
+  # --- v3b: PER-SPEAKER sticky language (transcriptions hint) -------------
+  # The live backend cannot know the speaker at ASR time (diarization resolves
+  # after the segment is emitted), so the eval feeds it an ORACLE speaker
+  # timeline built from the diarized journal: the language hint is keyed by the
+  # speaker active in each buffer instead of the meeting-global rolling window.
+  # This measures the upper bound of per-speaker sticky language vs v3a's global
+  # pin; a win here motivates wiring real (delayed, noisier) live diarization,
+  # a null result retires the idea. Same transcriptions transport as v3a (the
+  # language hint is a no-op on the chat transport).
+  - id: v3b_perspeaker_lang
+    stage: asr
+    exec_path: live-replay
+    asr_transport: transcriptions
+    env:
+      SCRIBE_ROMAJI_GUARD: "on"
+      SCRIBE_LANG_STICKY_PERSPEAKER: "1"
+    repeats: 3            # transcriptions has no seed -> report variance bands
+    self_check: speaker_language_history_consulted
+    gates:
+      language_misdetect.rate: {direction: lower, max_regression_pct: 10}
+      hallucination.rate: {direction: lower, max_regression_pct: 10}
+
+  # --- v4a: speaker artifacts populate (diarize + speaker data) -----------
+  - id: v4a_speaker_artifacts
+    stage: summary
+    exec_path: speaker-artifact
+    gates:
+      summary.speaker_stats_nonempty: {direction: higher, max_regression_pct: 0}
+
+  # --- v4b: speaker identity into summary (strip generic Speaker N) -------
+  - id: v4b_speaker_summary
+    stage: summary
+    exec_path: summary-only
+    env: {SCRIBE_SUMMARY_STRIP_GENERIC_SPEAKERS: "1"}
+    gates:
+      summary.generic_speaker_in_entities: {direction: lower, max_regression_pct: 0}
+
+  # --- v5: meeting-start boundary ----------------------------------------
+  - id: v5_meeting_start
+    stage: summary
+    exec_path: summary-only
+    env: {SCRIBE_SUMMARY_USE_START_BOUNDARY: "1"}
+    needs_ref: meeting_start
+    gates:
+      summary.pre_start_content.count: {direction: lower, max_regression_pct: 0}
+
+  # --- v6: interpreter-mode detection ------------------------------------
+  - id: v6_interpreter_mode
+    stage: summary
+    exec_path: summary-only
+    env: {SCRIBE_SUMMARY_INTERPRETER_MODE: "1"}
+    needs_ref: interpreter_speakers
+    gates:
+      summary.interpreter_double_counted.count: {direction: lower, max_regression_pct: 0}

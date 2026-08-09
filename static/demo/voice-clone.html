@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover lets the page extend behind the iOS browser
+       chrome so env(safe-area-inset-*) picks up the correct insets. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Voice Clone Demo | Meeting Scribe</title>
+  <!-- Set html[data-host] before <body> parses so the CSS rule
+       `html[data-host="pages"] [data-appliance-only] { display: none; }`
+       applies on first paint. Demo isn't published to GitHub Pages
+       (interactive, no backend there); the host check belongs here
+       even though it's a no-op on this page itself, because the
+       editorial pages reuse the same rule for the Try-It link. -->
+  <script>
+    document.documentElement.dataset.host =
+      location.hostname.endsWith('github.io') ? 'pages' : 'appliance';
+  </script>
+  <link rel="stylesheet" href="/static/css/dist/voice-clone.css?v=91653025134d">
+</head>
+<body data-lang="both">
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <nav class="nav-bar">
+    <a href="/how-it-works/" class="nav-logo">
+      <span class="nav-logo-dot"></span>
+      <span class="nav-logo-text">Meeting Scribe</span>
+    </a>
+    <div class="nav-right">
+      <div class="lang-toggle">
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn active" data-lang="both">Both</button>
+        <button class="lang-btn" data-lang="ja">JA</button>
+      </div>
+      <a href="/how-it-works/" class="nav-link">
+        <span class="lang-en">How It Works</span><span class="lang-ja">仕組み</span>
+      </a>
+      <a href="/benchmarking/" class="nav-link">
+        <span class="lang-en">Benchmarking</span><span class="lang-ja">評価</span>
+      </a>
+      <a href="/hardware-scaling/" class="nav-link">
+        <span class="lang-en">Hardware Scaling</span><span class="lang-ja">スケーリング</span>
+      </a>
+      <a href="/demo/voice-clone/" class="nav-link" aria-current="page" data-appliance-only>
+        <span class="lang-en">Try It</span><span class="lang-ja">体験</span>
+      </a>
+      <a href="https://github.com/sddcinfo/meetingscribe" class="nav-link" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <div class="page">
+
+    <!-- ═══ HERO ═══ -->
+    <section class="hero">
+      <div class="hero-pulse">
+        <div class="hero-pulse-ring"></div>
+        <div class="hero-pulse-ring"></div>
+        <div class="hero-pulse-ring"></div>
+        <div class="hero-pulse-core"></div>
+      </div>
+      <div class="bi-inline">
+        <h1 class="hero-title lang-en">Voice Clone Demo</h1>
+        <h1 class="hero-title lang-ja">音声クローン体験</h1>
+      </div>
+      <div class="bi hero-bi">
+        <p class="hero-subtitle lang-en">
+          Record a short voice sample, type or speak a sentence, choose any of the supported languages, and hear the translation read back in your own cloned voice, entirely on the GB10, no cloud.
+        </p>
+        <p class="hero-subtitle lang-ja">
+          短い音声サンプルを録音し、文章を入力（または話して）対応言語を選ぶと、あなた自身のクローン音声で翻訳結果を読み上げます。すべてGB10上で完結し、クラウドには送信されません。
+        </p>
+      </div>
+    </section>
+
+    <!-- ═══ INTERACTIVE FLOW ═══ -->
+    <div class="voice-clone-flow">
+
+      <!-- STAGE 1 - Record voice reference ───────────────────────── -->
+      <section class="stage" data-stage="audio">
+        <div class="stage-card">
+          <header class="stage-header">
+            <span class="stage-number">1</span>
+            <h2 class="stage-title">
+              <span class="lang-en">Record your voice (≈ 5 seconds)</span>
+              <span class="lang-ja">音声を録音（約5秒）</span>
+            </h2>
+          </header>
+          <div class="stage-body">
+            <div class="prompt-sentence">
+              <span class="lang-en">"The birch canoe slid on the smooth planks. Glue the sheet to the dark blue background."</span>
+              <span class="lang-ja">「東京特許許可局、隣の客はよく柿食う客だ。新春シャンソンショー。」</span>
+              <span class="prompt-hint lang-en">Read this sentence out loud at a natural pace; it's phonetically balanced for good cloning quality.</span>
+              <span class="prompt-hint lang-ja">音響的にバランスの良い文章です。自然な速さで読み上げてください。</span>
+            </div>
+            <div class="record-area">
+              <canvas id="rec-canvas" class="record-wave" aria-hidden="true"></canvas>
+              <button class="btn-record" id="btn-record" type="button">
+                <span class="lang-en">Tap to Record (5 seconds)</span>
+                <span class="lang-ja">タップして録音（5秒）</span>
+              </button>
+              <div class="record-status" id="rec-status"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 2 - Pick target + (optional) text ─────────────────── -->
+      <section class="stage" data-stage="translation">
+        <div class="stage-card">
+          <header class="stage-header">
+            <span class="stage-number">2</span>
+            <h2 class="stage-title">
+              <span class="lang-en">Choose target language &amp; text</span>
+              <span class="lang-ja">翻訳先と読み上げ文を選ぶ</span>
+            </h2>
+          </header>
+          <div class="stage-body">
+            <textarea
+              class="text-input"
+              id="input-text"
+              rows="2"
+              placeholder="Type a sentence, or leave empty to transcribe what you recorded."></textarea>
+            <div class="lang-row">
+              <label for="target-lang">
+                <span class="lang-en">Translate to:</span>
+                <span class="lang-ja">翻訳先:</span>
+              </label>
+              <select class="lang-select" id="target-lang"></select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 3 - Translate & Speak ─────────────────────────────── -->
+      <section class="stage" data-stage="tts">
+        <div class="stage-card">
+          <header class="stage-header">
+            <span class="stage-number">3</span>
+            <h2 class="stage-title">
+              <span class="lang-en">Translate &amp; speak in your voice</span>
+              <span class="lang-ja">翻訳してあなたの声で読み上げる</span>
+            </h2>
+          </header>
+          <div class="stage-body">
+            <div class="pipeline-strip" aria-hidden="true">
+              <div class="pipeline-node" data-stage="asr">ASR</div>
+              <span class="pipeline-strip-arrow">→</span>
+              <div class="pipeline-node" data-stage="translation">T9N</div>
+              <span class="pipeline-strip-arrow">→</span>
+              <div class="pipeline-node" data-stage="tts">TTS</div>
+            </div>
+            <button class="btn-primary" id="btn-translate" type="button" disabled>
+              <span class="lang-en">Translate &amp; Speak in Your Voice</span>
+              <span class="lang-ja">翻訳して自分の声で読み上げる</span>
+            </button>
+            <div class="status-bar" id="status"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULT (revealed once translation completes) ───────────── -->
+      <section class="stage" data-stage="display">
+        <div class="stage-card result-card" id="result-card">
+          <header class="stage-header">
+            <span class="stage-number">✓</span>
+            <h2 class="stage-title">
+              <span class="lang-en">Result</span>
+              <span class="lang-ja">結果</span>
+            </h2>
+          </header>
+          <div class="stage-body">
+            <div class="result-row">
+              <div class="result-label">
+                <span class="lang-en">Original (<span id="res-src-lang">-</span>)</span>
+                <span class="lang-ja">原文 (<span>-</span>)</span>
+              </div>
+              <div class="result-text" id="res-original">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">
+                <span class="lang-en">Translated (<span id="res-tgt-lang">-</span>)</span>
+                <span class="lang-ja">翻訳 (<span>-</span>)</span>
+              </div>
+              <div class="result-text translated" id="res-translated">-</div>
+            </div>
+            <div class="play-btn-row">
+              <button class="btn-ghost" id="btn-play-result" type="button" disabled>
+                <span class="lang-en">Play Result</span><span class="lang-ja">結果を再生</span>
+              </button>
+              <button class="btn-ghost" id="btn-play-original" type="button" disabled>
+                <span class="lang-en">Play Original Recording</span><span class="lang-ja">録音を再生</span>
+              </button>
+            </div>
+
+            <!-- Multi-target "Also speak in…" - populated after first
+                 successful translation. Hidden until then. -->
+            <div id="target-tiles-host" hidden>
+              <header class="target-tiles-header">
+                <div class="target-tiles-title">
+                  <span class="lang-en">Also speak this in</span>
+                  <span class="lang-ja">他の言語でも読み上げる</span>
+                </div>
+                <div class="target-tiles-hint">
+                  <span class="lang-en">Tap any language: your voice, that language. Cached after the first play.</span>
+                  <span class="lang-ja">言語をタップするとあなたの声でその言語を再生します。一度合成したら以降はキャッシュから即時再生します。</span>
+                </div>
+              </header>
+              <div class="target-tiles" id="target-tiles"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer class="page-footer">
+      <a href="https://github.com/sddcinfo/meetingscribe" class="footer-cta" target="_blank" rel="noopener">
+        <span class="lang-en">View on GitHub</span>
+        <span class="lang-ja">GitHubで見る</span>
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <div class="footer-attr">Meeting Scribe · real-time multilingual transcription on NVIDIA GB10</div>
+    </footer>
+
+  </div>
+
+  <script src="/static/js/voice-clone.js" defer></script>
+</body>
+</html>

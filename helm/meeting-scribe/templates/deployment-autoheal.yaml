@@ -1,0 +1,57 @@
+{{- /*
+  Autoheal is not deployed by default in Kubernetes.
+
+  Docker's autoheal container watches /var/run/docker.sock and restarts
+  containers marked unhealthy by Docker's healthcheck mechanism. In Kubernetes,
+  this functionality is provided natively:
+
+  1. restartPolicy: Always on every pod (the k8s default) - crashes are
+     automatically restarted by the kubelet.
+  2. livenessProbe - if a container's healthcheck fails for failureThreshold
+     consecutive periods, the kubelet kills and restarts the container.
+  3. readinessProbe - pods not ready are removed from Service endpoints,
+     providing traffic isolation for unhealthy containers.
+
+  Therefore autoheal adds no value in this k8s deployment. It is omitted
+  from the chart. Set autoheal.enabled to true below only if you need to
+  debug and want to manually apply it; it still requires docker.sock
+  passthrough which defeats the purpose of running k8s instead of Docker.
+*/}}
+{{- if .Values.autoheal.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meeting-scribe.autoheal.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.autoheal.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.autoheal.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.autoheal.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "meeting-scribe.autoheal.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: autoheal
+          image: "{{ include "meeting-scribe.image" .Values.images.autoheal }}"
+          imagePullPolicy: {{ .Values.images.autoheal.pullPolicy }}
+          env:
+            - name: AUTOHEAL_CONTAINER_LABEL
+              value: "all"
+            - name: AUTOHEAL_INTERVAL
+              value: "15"
+            - name: AUTOHEAL_START_PERIOD
+              value: "300"
+          resources:
+            {{- toYaml .Values.autoheal.resources | nindent 12 }}
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+{{- end }}

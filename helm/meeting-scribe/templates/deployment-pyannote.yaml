@@ -1,0 +1,131 @@
+{{- if .Values.pyannote.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meeting-scribe.pyannote.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.pyannote.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.pyannote.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.pyannote.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "meeting-scribe.pyannote.selectorLabels" . | nindent 8 }}
+      {{- with .Values.pyannote.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      runtimeClassName: nvidia
+      initContainers:
+        # Gate startup until cuBLAS can actually run a GEMM. After a host
+        # reboot the NVIDIA driver can answer nvidia-smi and allow cudaMemcpy
+        # (so the pyannote model "loads on cuda") while cuBLAS GEMM kernels
+        # still fail with CUBLAS_STATUS_INTERNAL_ERROR. The long-lived server
+        # caches that poisoned CUDA context, so every /v1/diarize request then
+        # returns 500 until the pod is manually recreated, and with no speaker
+        # labels the UI shows no speaker lanes. A real matmul here holds the
+        # pod in Init until the GPU is genuinely compute-ready, so the server
+        # always initialises cuBLAS against a healthy device. A plain
+        # nvidia-smi probe is NOT enough: it passes while cuBLAS still fails.
+        - name: cuda-ready
+          image: "{{ include "meeting-scribe.image" .Values.images.pyannote }}"
+          imagePullPolicy: {{ .Values.images.pyannote.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Waiting for CUDA cuBLAS to be ready..."
+              until python3 -c "import torch; assert torch.cuda.device_count() > 0; a=torch.randn(1024,1024,device='cuda'); (a@a).sum().item(); torch.cuda.synchronize(); del a; torch.cuda.empty_cache()" >/dev/null 2>&1; do
+                echo "  cuBLAS not ready yet, sleeping 5s..."
+                sleep 5
+              done
+              echo "CUDA cuBLAS ready."
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DISABLE_REQUIRE
+              value: "1"
+      containers:
+        - name: {{ include "meeting-scribe.pyannote.fullname" . }}
+          image: "{{ include "meeting-scribe.image" .Values.images.pyannote }}"
+          imagePullPolicy: {{ .Values.images.pyannote.pullPolicy }}
+          ports:
+            - containerPort: 8001
+              name: http
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-shared-env
+            - secretRef:
+                name: {{ .Release.Name }}-hf-token
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: DIARIZE_PORT
+              value: "8001"
+            - name: DIARIZE_MAX_SPEAKERS
+              value: "4"
+            - name: DIARIZE_PIPELINE_ID
+              value: "pyannote/speaker-diarization-community-1"
+            - name: PYTORCH_CUDA_ALLOC_CONF
+              value: "max_split_size_mb:512,expandable_segments:True"
+          {{- with .Values.demo.inject }}
+            {{- if .asrOom }}
+            - name: DEMO_ASR_OOM
+              value: "true"
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.pyannote.resources | nindent 12 }}
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /root/.cache/huggingface
+            - name: shm
+              mountPath: /dev/shm
+          # Startup gate. pyannote /health is already a real readiness signal
+          # (503 while the pipeline loads, 503 on CUDA error, 200 only once both
+          # models are on the GPU), so the startupProbe hits it directly. The
+          # cuBLAS GEMM gate is enforced by the cuda-ready initContainer above.
+          # Without this probe a pod that comes back Unknown/never-ready after a
+          # reboot is not restarted on its own. Generous failureThreshold for
+          # cold model load (60 x 10s = 10 min).
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            # Cold pyannote model load is 4-6 min. A tight liveness budget (3 =
+            # ~30s past the initialDelay) kills the pod mid-load and loops it;
+            # 12 (~2 min) lets the load finish before liveness can restart.
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          restartPolicy: Always
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: {{ .Values.huggingface.hostPath }}
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}
+{{- end }}

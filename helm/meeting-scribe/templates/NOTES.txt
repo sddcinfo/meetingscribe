@@ -1,0 +1,14 @@
+Thank you for installing {{ .Chart.Name }}.
+
+Backend services deployed (ClusterIP):
+  ASR: http://{{ include "meeting-scribe.vllmAsr.fullname" . }}:8003
+  Diarize: http://{{ include "meeting-scribe.pyannote.fullname" . }}:8001
+  TTS: http://{{ include "meeting-scribe.tts.fullname" . }}:8002
+
+The meeting-scribe application server runs as a systemd service on the host.
+After deployment, run `sddc k3s enable` to reconfigure it to use these ClusterIPs.
+
+HuggingFace model cache: {{ .Values.huggingface.hostPath }}
+
+Verify pods are running:
+  kubectl get pods -n {{ .Release.Namespace }}

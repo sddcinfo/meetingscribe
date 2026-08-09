@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meeting-scribe.vllmAsr.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.vllmAsr.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.vllmAsr.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.vllmAsr.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "meeting-scribe.vllmAsr.selectorLabels" . | nindent 8 }}
+      {{- with .Values.vllmAsr.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      runtimeClassName: nvidia
+      initContainers:
+        - name: cuda-ready
+          image: "{{ include "meeting-scribe.image" .Values.images.vllmAsr }}"
+          imagePullPolicy: {{ .Values.images.vllmAsr.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              # nvidia-smi readiness is necessary but NOT sufficient: after a
+              # host reboot it answers while cuBLAS GEMM kernels still fail with
+              # CUBLAS_STATUS_INTERNAL_ERROR. Gate on a real matmul so the engine
+              # only starts once the GPU is genuinely compute-ready.
+              echo "Waiting for CUDA cuBLAS to be ready..."
+              until python3 -c "import torch; assert torch.cuda.device_count() > 0; a=torch.randn(1024,1024,device='cuda'); (a@a).sum().item(); torch.cuda.synchronize(); del a; torch.cuda.empty_cache()" >/dev/null 2>&1; do
+                echo "  cuBLAS not ready yet, sleeping 5s..."
+                sleep 5
+              done
+              echo "CUDA cuBLAS ready."
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DISABLE_REQUIRE
+              value: "1"
+      containers:
+        - name: {{ include "meeting-scribe.vllmAsr.fullname" . }}
+          image: "{{ include "meeting-scribe.image" .Values.images.vllmAsr }}"
+          imagePullPolicy: {{ .Values.images.vllmAsr.pullPolicy }}
+          ports:
+            - containerPort: 8003
+              name: http
+              protocol: TCP
+          args:
+            - Qwen/Qwen3-ASR-1.7B
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8003"
+            - --tensor-parallel-size
+            - "1"
+            - --max-model-len
+            - "4096"
+            - --gpu-memory-utilization
+            - "0.10"
+            - --max-num-seqs
+            - "4"
+            - --enforce-eager
+            - --load-format
+            - fastsafetensors
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-shared-env
+            {{- if .Values.pyannote.enabled }}
+            - secretRef:
+                name: {{ .Release.Name }}-hf-token
+            {{- end }}
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DISABLE_REQUIRE
+              value: "1"
+            - name: PYTORCH_CUDA_ALLOC_CONF
+              value: "max_split_size_mb:512,expandable_segments:False"
+          {{- with .Values.demo.inject }}
+            {{- if .asrOom }}
+            - name: DEMO_ASR_OOM
+              value: "true"
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.vllmAsr.resources | nindent 12 }}
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /root/.cache/huggingface
+            - name: shm
+              mountPath: /dev/shm
+          # Gate liveness/readiness on a real startup. vLLM's /health returns
+          # 200 only once the engine is initialised and the model is loaded,
+          # and 503 if the engine loop has died, so it is the deepest signal
+          # available without patching upstream vLLM. The cuBLAS GEMM gate is
+          # already enforced by the cuda-ready initContainer above. Without
+          # this startupProbe a pod that comes back Unknown/never-ready after a
+          # reboot is not restarted on its own. Generous failureThreshold for
+          # cold model load (60 x 10s = 10 min).
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          restartPolicy: Always
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: {{ .Values.huggingface.hostPath }}
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}

@@ -1,0 +1,41 @@
+/* Meeting Scribe - column-mode side effects + shared toggle button.
+ *
+ * The PRIMARY column-mode rules (body[data-lang-display="a"|"b"])
+ * live in _state.css alongside the rest of the body-state cascade
+ * - see "LANG-DISPLAY" there. This file owns only the spillover
+ * the admin slide thumb strip needs (so the surviving language
+ * gets the full slide width when one column is hidden) and the
+ * shared `active-toggle` style used by every btn-ghost that acts
+ * as a sticky toggle.
+ *
+ * Used to be a section of `_one-on-one.css`; pulled into its own
+ * file when 1:1 mode was retired so the deletion of that module
+ * didn't take these rules with it.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+/* Single-language mode reflows the slide preview row so the
+ * surviving language claims the full width. _state.css collapses
+ * the transcript columns; without these rules the slide thumb pair
+ * stays split 50/50. Targets the unified body[data-lang-display]
+ * attribute (phase 2 of the column-mode unification retired the
+ * legacy show-only-* classes). */
+body[data-lang-display="a"] .admin-slide-thumb-wrap:nth-of-type(2),
+body[data-lang-display="b"] .admin-slide-thumb-wrap:nth-of-type(1) {
+  display: none !important;
+}
+body[data-lang-display="a"] .admin-slide-thumbs > .admin-slide-thumb-wrap,
+body[data-lang-display="b"] .admin-slide-thumbs > .admin-slide-thumb-wrap {
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+
+/* Active toggle state - shared across every btn-ghost that acts as
+ * a sticky toggle (column show-only, terminal, scroll direction, …). */
+.btn-ghost.active-toggle {
+  background: var(--color-text-primary);
+  color: var(--color-bg-surface);
+  border-color: var(--color-text-primary);
+}

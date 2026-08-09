@@ -1,0 +1,57 @@
+[Unit]
+# Boot-time reconcile of the meeting-scribe GPU backend trio (vllm-asr, tts,
+# pyannote).
+#
+# After a GB10 host reboot the kubelet can lose a GPU pod's sandbox during the
+# reboot window, leaving a backend 0/1 Unknown (or Pending / CrashLoopBackOff),
+# never rescheduled, and vLLM can crash-loop on a not-yet-settled GPU. A probe
+# cannot self-heal the lost-sandbox variant. This runs a WATCH loop that deletes
+# the wedged pods and re-checks until the trio is Ready (so it catches a late
+# zombie and re-deletes a pod that re-crashes on the cold GPU). Tightly scoped
+# to the chart's own labels; never touches autosre-vllm-local (the autosre unit
+# heals that separately) or any non-chart pod.
+#
+# Ordering: after k3s only. It adds NO Before= ordering onto the front-end,
+# because meeting-scribe runs as a delladmin USER unit and a system unit cannot
+# order across the manager boundary (the same cross-manager constraint documented in
+# meeting-scribe-kiosk.service). The front-end covers the readiness gap itself
+# (runtime/init.py retry_failed_backends 10s loop plus server_support/
+# backend_health.py rollout restarts); this unit exists for the wedge those
+# cannot fix, an Unknown / lost-sandbox pod that needs a delete, not a rollout
+# restart. Nothing orders after this unit, so a failure here never blocks boot.
+Description=Meeting Scribe boot pod reconcile (trio: heal reboot-zombie GPU backends)
+Documentation=https://github.com/sddcinfo/meeting-scribe
+After=k3s.service
+Wants=k3s.service
+# Bounded retry: exit 1 means "could not even read the cluster within --api-wait"
+# (apiserver still settling). Retry so an apiserver that becomes readable shortly
+# after boot still gets healed; three attempts across 30 min, then the unit fails
+# loudly in `systemctl --failed`. Nothing orders after it, so a failure is inert.
+StartLimitIntervalSec=1800
+StartLimitBurst=3
+
+[Service]
+# exec, not oneshot: a oneshot stays "activating" until ExecStart exits, so the
+# bounded --watch loop (which runs its full window when a backend is idle-scaled
+# to 0 and never reports Ready) made multi-user.target, and thus graphical.target
+# plus the /desktop units, wait ~10min on it. exec is active once the process
+# starts, so the heal runs in the background off the boot path.
+Type=exec
+# The operator account owns the k3s kubeconfig (group-readable), so kubectl runs
+# without sudo. Username is stable even though the uid is dynamic.
+User=@SERVICE_USER@
+# --api-wait is explicit so a CLI default change cannot silently alter this unit.
+ExecStart=/usr/local/bin/meeting-scribe k3s pod-reconcile-boot --apply --scope meeting-scribe --api-wait 180 --watch 600 --interval 20
+# No TimeoutStartSec: it is meaningless for Type=exec (activation completes at
+# fork+exec), and the number that used to sit here (700) is exactly what SIGTERMed
+# the heal mid-flight in the stale oneshot render still on the box on 2026-07-08.
+# The CLI's internal _PASS_SLACK_S deadline is the working bound now.
+Restart=on-failure
+RestartSec=60
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=meeting-scribe-pod-reconcile
+
+[Install]
+WantedBy=multi-user.target

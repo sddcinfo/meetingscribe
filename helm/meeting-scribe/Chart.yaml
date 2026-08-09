@@ -1,0 +1,15 @@
+apiVersion: v2
+name: meeting-scribe
+description: A Helm chart for deploying meeting-scribe on k3s (GB10 aarch64 + NVIDIA GPU)
+type: application
+version: 0.2.1
+appVersion: "2.0.1"
+kubeVersion: ">= 1.28.0"
+keywords:
+  - meeting
+  - transcription
+  - diarization
+  - tts
+  - asr
+  - k3s
+  - gpu

@@ -1,0 +1,808 @@
+          </div>
+        </details>
+      </section>
+      </section>
+
+      <section
+        class="settings-tab-pane"
+        role="tabpanel"
+        id="settings-pane-audio"
+        aria-labelledby="settings-tab-audio"
+        data-tab="audio"
+        hidden
+      >
+      <!-- (Privacy section moved to the General tab at the top of
+           the settings panel - it's the single highest-impact
+           per-meeting setting, not an audio-specific one.) -->
+
+      <section class="settings-section">
+        <h4>Voice output</h4>
+        <div class="settings-field">
+          <label for="setting-tts-voice-mode">Voice</label>
+          <select id="setting-tts-voice-mode" aria-describedby="setting-tts-voice-mode-help">
+            <option value="">Loading…</option>
+          </select>
+          <p id="setting-tts-voice-mode-help" class="settings-field-help">
+            Qwen3-TTS's built-in studio-quality speakers: one fixed,
+            curated voice per language (fast, commercial-safe). Per-
+            speaker voice cloning has been retired.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section" id="tts-output-card">
+        <h4>TTS output</h4>
+        <p class="tts-output-status" aria-live="polite">Loading&hellip;</p>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="tts-master-toggle">
+            <span>Master TTS output</span>
+          </label>
+          <p class="settings-field-help">
+            Global start/stop for spoken output. Off suppresses every TTS
+            track (room speaker, glasses, admin headset) and browser
+            listeners, without touching per-track or routing settings.
+          </p>
+        </div>
+        <div class="settings-field tts-output-tracks">
+          <div class="tts-output-track" data-track="room">
+            <label class="settings-toggle-row">
+              <input type="checkbox" class="tts-track-toggle">
+              <span>Room speaker</span>
+              <span class="tts-track-playing" aria-live="polite"></span>
+            </label>
+            <div class="audio-device-endpoint tts-track-volume" hidden>
+              <span class="audio-device-endpoint-kind">Volume</span>
+              <input type="range" min="0" max="150" step="1" class="audio-device-volume-slider tts-track-slider" aria-label="Room TTS volume">
+              <span class="audio-device-volume-readout tts-track-readout"></span>
+            </div>
+            <p class="tts-track-sink settings-field-help"></p>
+          </div>
+          <div class="tts-output-track" data-track="glasses">
+            <label class="settings-toggle-row">
+              <input type="checkbox" class="tts-track-toggle">
+              <span>Glasses</span>
+              <span class="tts-track-playing" aria-live="polite"></span>
+            </label>
+            <div class="audio-device-endpoint tts-track-volume" hidden>
+              <span class="audio-device-endpoint-kind">Volume</span>
+              <input type="range" min="0" max="150" step="1" class="audio-device-volume-slider tts-track-slider" aria-label="Glasses TTS volume">
+              <span class="audio-device-volume-readout tts-track-readout"></span>
+            </div>
+            <p class="tts-track-sink settings-field-help"></p>
+          </div>
+          <div class="tts-output-track" data-track="admin">
+            <label class="settings-toggle-row">
+              <input type="checkbox" class="tts-track-toggle">
+              <span>Admin headset</span>
+              <span class="tts-track-playing" aria-live="polite"></span>
+            </label>
+            <div class="audio-device-endpoint tts-track-volume" hidden>
+              <span class="audio-device-endpoint-kind">Volume</span>
+              <input type="range" min="0" max="150" step="1" class="audio-device-volume-slider tts-track-slider" aria-label="Admin TTS volume">
+              <span class="audio-device-volume-readout tts-track-readout"></span>
+            </div>
+            <p class="tts-track-sink settings-field-help"></p>
+          </div>
+          <p class="settings-field-help">
+            Each track plays only when both the master switch and its own
+            switch are on and its sink node is configured under Audio
+            routing. The volume slider drives that device directly (same
+            PipeWire volume as the routing card); the indicator lights
+            while audio is actually reaching the sink.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section" id="glasses-card" data-mode="settings">
+        <h4>Glasses</h4>
+        <p class="glasses-status" aria-live="polite">Loading&hellip;</p>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="glasses-lens-toggle">
+            <span>Show translation on lens</span>
+          </label>
+          <p class="settings-field-help">
+            Streams completed translation lines to the INMO GO3 lens display
+            while a meeting is recording. This is the persistent default for
+            future meetings too; the per-meeting toggle on the setup screen
+            writes this same setting.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label for="glasses-display-mode-select">Lens display mode</label>
+          <select id="glasses-display-mode-select" class="glasses-display-mode-select" aria-describedby="glasses-display-mode-help">
+            <option value="both">Both languages</option>
+            <option value="en">English only</option>
+            <option value="ja">Japanese only</option>
+          </select>
+          <p id="glasses-display-mode-help" class="settings-field-help">
+            Filters which language the lens shows. Translation and glasses
+            audio keep running both ways; this only changes the text on the
+            lens. Applies immediately, even mid-sentence.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="glasses-presentation-toggle">
+            <span>Presentation mode</span>
+          </label>
+          <p class="glasses-presentation-help settings-field-help">
+            Tells the lens the room is watching slides, not a live
+            conversation. Needs a deck with speaker notes loaded for the
+            current meeting.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="glasses-tts-toggle">
+            <span>Glasses audio (TTS)</span>
+          </label>
+          <p class="settings-field-help">
+            Same setting as the Glasses row in the TTS output card above;
+            toggling either one updates the other.
+          </p>
+          <label for="glasses-tts-language-select">Glasses TTS language</label>
+          <select id="glasses-tts-language-select" class="glasses-tts-language-select" aria-describedby="glasses-tts-language-help">
+            <option value="en">English</option>
+          </select>
+          <p id="glasses-tts-language-help" class="settings-field-help">
+            Target language spoken through the glasses' own speaker.
+          </p>
+          <p class="glasses-tts-sink settings-field-help"></p>
+        </div>
+        <div class="settings-field glasses-tts-pause-field">
+          <label>Pause spoken output</label>
+          <div class="glasses-tts-pause-row">
+            <button type="button" class="btn-ghost glasses-tts-pause-btn">Pause glasses audio</button>
+            <button type="button" class="btn-ghost glasses-alltts-pause-btn">Pause all TTS</button>
+          </div>
+          <p class="glasses-tts-pause-status settings-field-help" aria-live="polite"></p>
+          <p class="settings-field-help">
+            Pause stops spoken output and tears its listener down cleanly, so
+            nothing queues while paused. Glasses-only leaves the room and
+            headset audio running; all TTS is the global kill switch.
+          </p>
+        </div>
+        <div class="settings-field glasses-buttons-field">
+          <label>Physical controls (GO / ring)</label>
+          <p class="glasses-buttons-status settings-field-help" aria-live="polite">Button control: not yet available.</p>
+          <p class="settings-field-help">
+            While the glasses button and paired ring are active during a
+            meeting, a short press cycles the lens display mode and a long
+            press pauses glasses audio. The last button event shows above.
+          </p>
+        </div>
+        <div class="settings-field glasses-connection-status">
+          <label>Connection</label>
+          <p class="glasses-conn-bt settings-field-help"></p>
+          <p class="glasses-conn-sink settings-field-help"></p>
+          <p class="glasses-conn-lens settings-field-help"></p>
+          <p class="glasses-conn-battery settings-field-help"></p>
+          <p class="glasses-lens-write settings-field-help" aria-live="polite"></p>
+          <p class="glasses-lens-error settings-field-help" aria-live="polite"></p>
+        </div>
+        <div class="settings-field glasses-lens-preview">
+          <label>Live lens</label>
+          <img class="glasses-lens-image" alt="Live glasses lens preview">
+          <p class="glasses-lens-verdict settings-field-help" aria-live="polite"></p>
+          <p class="settings-field-help">
+            A periodic screenshot of the lens with a best-effort OCR read-back
+            of the last line sent. The verdict is advisory, not a guarantee.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section" id="audio-routing-card" data-mode="settings">
+        <h4>Audio routing</h4>
+        <p class="audio-routing-status">Loading…</p>
+        <div class="settings-field">
+          <label for="audio-mic-select">Meeting microphone</label>
+          <select id="audio-mic-select" class="audio-routing-select" aria-describedby="audio-mic-help">
+            <option value="">Browser microphone (admin tab)</option>
+          </select>
+          <p id="audio-mic-help" class="settings-field-help">
+            Source feeding ASR. Pick a USB or BT device when scribe is running on a meeting-room
+            speakerphone (e.g. the Dell SP325); leave on browser mic if the admin
+            tab itself is the speaker.
+          </p>
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="audio-mic-active-toggle">
+            <span class="audio-mic-active-label">Use selected microphone (replaces browser mic)</span>
+          </label>
+          <p class="audio-mic-active-status"></p>
+        </div>
+        <div class="settings-field">
+          <label for="audio-admin-sink-select">Admin TTS playback</label>
+          <select id="audio-admin-sink-select" class="audio-routing-select" aria-describedby="audio-admin-sink-help">
+            <option value="">Default sink (whatever PipeWire picks)</option>
+          </select>
+          <p id="audio-admin-sink-help" class="settings-field-help">
+            Headset or private monitor for the admin. Keep this on one translated language.
+          </p>
+          <label for="audio-admin-language-select">Admin TTS language</label>
+          <select id="audio-admin-language-select" class="audio-routing-select" aria-describedby="audio-admin-language-help">
+            <option value="en">English</option>
+          </select>
+          <p id="audio-admin-language-help" class="settings-field-help">
+            The admin/headset feed only speaks this target language.
+          </p>
+          <label for="audio-room-sink-select">In-room TTS playback</label>
+          <select id="audio-room-sink-select" class="audio-routing-select" aria-describedby="audio-room-sink-help">
+            <option value="">No in-room speaker</option>
+          </select>
+          <p id="audio-room-sink-help" class="settings-field-help">
+            Speakerphone output for people in the room, usually the same SP325 used as the active
+            server mic so hardware echo cancellation can protect the capture path.
+          </p>
+          <label for="audio-room-language-select">In-room TTS language</label>
+          <select id="audio-room-language-select" class="audio-routing-select" aria-describedby="audio-room-language-help">
+            <option value="all">All translated languages</option>
+          </select>
+          <p id="audio-room-language-help" class="settings-field-help">
+            Use all for bidirectional room interpretation, or pick one language for a one-way room feed.
+          </p>
+        </div>
+        <div class="settings-field audio-routing-actions">
+          <button type="button" class="btn-ghost audio-refresh-btn">Refresh devices</button>
+          <span class="audio-refresh-status"></span>
+        </div>
+        <div class="settings-field audio-device-volumes-field">
+          <label>Device volume</label>
+          <p class="settings-field-help">
+            Adjusts the live PipeWire / WirePlumber volume on the device itself
+            (e.g. the SP325 speaker + mic gain). Persists in
+            WirePlumber's own state, not in scribe settings.
+          </p>
+          <div class="audio-device-volumes" aria-live="polite"></div>
+        </div>
+        <div class="settings-field interpretation-controls">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="interpretation-enabled-toggle">
+            <span>Bidirectional room interpretation</span>
+          </label>
+          <p class="settings-field-help">
+            Holds translated room-speaker output until a pause, while browser and
+            headset listeners continue receiving real-time audio.
+          </p>
+          <div class="interpretation-grid">
+            <label>
+              <span>Pause flush (seconds)</span>
+              <input type="number" class="interpretation-pause-sec" min="0.1" max="60" step="0.1">
+            </label>
+            <label>
+              <span>Idle drain (seconds)</span>
+              <input type="number" class="interpretation-idle-sec" min="0.1" max="60" step="0.1">
+            </label>
+          </div>
+          <p class="interpretation-status"></p>
+        </div>
+      </section>
+
+      <section class="settings-section" id="bt-card">
+        <h4>Bluetooth audio</h4>
+        <p class="bt-status-line">Loading…</p>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="bt-mic-toggle">
+            <span>Use BT mic for speech input (HFP)</span>
+          </label>
+          <p class="bt-mic-status"></p>
+          <p class="settings-field-help">
+            When on, audio capture switches to the connected BT
+            headset's microphone (HFP profile). Toggle off to fall
+            back to the built-in mic.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label>Paired devices</label>
+          <ul class="bt-devices-list settings-bt-list" aria-live="polite"></ul>
+        </div>
+        <div class="settings-field">
+          <label>Pair a new device</label>
+          <p class="settings-field-help">
+            Put the headset in pairing mode (its blink/button), then
+            click <em>Scan</em>. The GB10 scans for ~10 s and lists
+            nearby discoverable devices, then click <em>Pair</em>
+            next to the one you want.
+          </p>
+          <div class="bt-scan-row">
+            <button type="button" class="btn-ghost bt-scan-btn">Scan</button>
+            <span class="bt-scan-status"></span>
+          </div>
+          <ul class="bt-scan-results settings-bt-list" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <section class="settings-section" id="diarization-card">
+        <h4>Speaker diarization (optional)</h4>
+        <p class="diar-status-line" aria-live="polite">Loading&hellip;</p>
+        <div class="settings-field">
+          <label class="settings-toggle-row">
+            <input type="checkbox" class="diar-enable-toggle">
+            <span>Enable speaker diarization (who said what)</span>
+          </label>
+          <div class="diar-enable-progress" role="status" aria-live="polite" hidden>
+            <div class="diar-progress-track"><div class="diar-progress-fill"></div></div>
+            <p class="diar-enable-status"></p>
+          </div>
+          <p class="settings-field-help">
+            Diarization needs the gated pyannote models plus a HuggingFace
+            token whose account accepted their EULAs. Enabling deploys the
+            diarization model (~1&ndash;2&nbsp;min) and takes effect
+            immediately &mdash; no restart. Disabling frees GPU memory.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label for="diar-hf-token">HuggingFace token</label>
+          <div class="diar-token-row">
+            <input type="password" id="diar-hf-token" class="diar-token-input" placeholder="hf_ token (stored, never shown again)" autocomplete="new-password">
+            <button type="button" class="btn-ghost diar-validate-btn">Validate &amp; save</button>
+          </div>
+          <p class="diar-token-status" aria-live="polite"></p>
+          <ul class="diar-eula-list" aria-live="polite"></ul>
+        </div>
+        <div class="settings-field">
+          <label>Gated models</label>
+          <p class="settings-field-help">
+            Download the diarization models to this appliance once the token
+            is validated. Safe to run repeatedly.
+          </p>
+          <div class="diar-add-row">
+            <button type="button" class="btn-primary diar-add-btn" disabled>Add diarization models</button>
+            <span class="diar-add-status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+      </section>
+
+      <section
+        class="settings-tab-pane"
+        role="tabpanel"
+        id="settings-pane-display"
+        aria-labelledby="settings-tab-display"
+        data-tab="display"
+        hidden
+      >
+      <!-- HDMI kiosk display configuration. Wired by
+           static/js/scribe/features/hdmi-settings-panel.js. The
+           backend reads/writes the same hdmi_* keys via
+           /api/admin/settings; the kiosk-runtime applies changes
+           via wlr-randr within ~1 s of a save. -->
+      <section class="settings-section settings-section-hdmi">
+        <h4>HDMI Display</h4>
+        <div class="settings-field">
+          <div class="hdmi-status-block" id="hdmi-status-block" aria-live="polite">
+            <span class="hdmi-status-indicator" id="hdmi-status-indicator">Status: loading</span>
+            <button
+              type="button"
+              class="btn-secondary"
+              id="btn-hdmi-refresh"
+              title="Re-probe the connector via wlr-randr"
+            >Refresh</button>
+          </div>
+        </div>
+        <div class="settings-field">
+          <label for="setting-hdmi-enabled">Kiosk enabled</label>
+          <input type="checkbox" id="setting-hdmi-enabled" />
+          <p class="settings-field-help">
+            When on, plugging an HDMI cable starts the kiosk
+            automatically. Turn off to keep the screen dark even with
+            a cable connected.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label for="setting-hdmi-mode">Resolution</label>
+          <select id="setting-hdmi-mode">
+            <option value="auto">Auto (EDID preferred)</option>
+          </select>
+          <p class="settings-field-help">
+            Mode IDs come from wlr-randr; the list refreshes when you
+            hit Refresh above.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label for="setting-hdmi-rotation">Rotation</label>
+          <select id="setting-hdmi-rotation">
+            <option value="0">0&deg; (normal)</option>
+            <option value="90">90&deg; clockwise</option>
+            <option value="180">180&deg;</option>
+            <option value="270">270&deg; clockwise</option>
+          </select>
+        </div>
+        <div class="settings-field">
+          <label for="setting-hdmi-idle-sleep">Sleep after (minutes; 0 = never)</label>
+          <input
+            type="number"
+            id="setting-hdmi-idle-sleep"
+            min="0"
+            max="240"
+            step="1"
+            value="0"
+          />
+          <p class="settings-field-help">
+            Idle minutes before wlr-randr DPMS-offs the panel. The
+            screen wakes again on the next WebSocket activity.
+          </p>
+        </div>
+        <div class="settings-field">
+          <button type="button" class="btn-primary" id="btn-hdmi-apply">Apply</button>
+          <span class="settings-field-status" id="hdmi-apply-status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h4>Timezone</h4>
+        <div class="settings-field">
+          <label for="setting-timezone">Timezone</label>
+          <select id="setting-timezone" aria-describedby="setting-timezone-help">
+            <option value="">Loading…</option>
+          </select>
+          <p id="setting-timezone-help" class="settings-field-help">
+            IANA timezone for displaying meeting timestamps. Leave blank to
+            use the server's local time.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section settings-section-terminal">
+        <h4>Terminal access</h4>
+        <div class="settings-field">
+          <label for="setting-term-font-size">Font size</label>
+          <div class="term-font-row">
+            <button type="button" class="btn-icon" id="btn-term-font-dec" title="Decrease">A−</button>
+            <input
+              type="range"
+              id="setting-term-font-size"
+              min="9"
+              max="26"
+              step="1"
+              value="13"
+              aria-describedby="setting-term-font-size-help"
+            >
+            <button type="button" class="btn-icon" id="btn-term-font-inc" title="Increase">A+</button>
+            <span class="term-font-value" id="term-font-value">13px</span>
+          </div>
+          <p id="setting-term-font-size-help" class="settings-field-help">
+            Ctrl + / Ctrl − inside the terminal does the same thing.
+            Ctrl 0 resets.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h4>Remote desktop</h4>
+        <div class="settings-field">
+          <p class="settings-field-help">
+            View and control this appliance's own screen in the browser. Opens
+            the live console: the GDM login screen, then the desktop once you
+            sign in. Useful when no keyboard or monitor is attached.
+          </p>
+          <a class="btn-secondary" href="/desktop" target="_blank" rel="noopener">Open remote desktop</a>
+        </div>
+      </section>
+      </section>
+
+      <!-- (Credentials pane removed - device pin, appliance id,
+           admin password, and guest PIN now live in the General
+           tab at the top of the settings panel.) -->
+
+      <!-- ── Tab: Hardware ──────────────────────────────────────
+           USB-speakerphone integration. Lists connected SP325s,
+           lets the operator remap Phone/Teams/Phone-Mute buttons,
+           pick LED patterns for each system-state, and edit the
+           default meeting profile that the Teams button uses from
+           idle. Read-only rows for Vol+/Vol−/sys-mute are shown
+           so users see the full button surface without confusing
+           OS-handled keys with daemon-configurable ones. -->
+      <section
+        class="settings-tab-pane"
+        role="tabpanel"
+        id="settings-pane-hardware"
+        aria-labelledby="settings-tab-hardware"
+        data-tab="hardware"
+        hidden
+      >
+        <section class="settings-section" id="speakerphone-card">
+          <h4>USB Speakerphone</h4>
+          <p class="settings-field-help" id="speakerphone-summary">
+            Loading…
+          </p>
+
+          <div class="speakerphone-subsection">
+            <h5>Connected device</h5>
+            <div class="speakerphone-devices" id="speakerphone-devices"></div>
+          </div>
+
+          <div class="speakerphone-subsection" id="speakerphone-buttons-section">
+            <h5>Button mapping</h5>
+            <div class="speakerphone-mapping-table" id="speakerphone-buttons">
+              <!-- Rows rendered by admin-speakerphone-card.js. Each row:
+                   label · short-press select · long-press select · last-press. -->
+            </div>
+            <ul class="speakerphone-os-list" id="speakerphone-os-buttons">
+              <!-- Vol+/Vol-/sys-mute rows; the daemon does not open
+                   /dev/input/event3 so these always flow through
+                   PipeWire + media-key agent. -->
+            </ul>
+            <div class="settings-field">
+              <label for="speakerphone-long-press">Long-press threshold (ms)</label>
+              <input
+                type="number"
+                id="speakerphone-long-press"
+                data-mapping-field="long_press_ms"
+                min="200"
+                max="5000"
+                step="50"
+              />
+              <p class="settings-field-help speakerphone-subsection-hint">
+                Press &amp; hold the Phone button this long for a long-press.
+                Default 1000 ms.
+              </p>
+            </div>
+          </div>
+
+          <div class="speakerphone-subsection" id="speakerphone-leds-section">
+            <h5>Status LEDs</h5>
+            <p class="settings-field-help speakerphone-subsection-hint" id="speakerphone-led-active">
+              Current state: <span data-led-state>idle_ready</span>
+              · pattern <span data-led-pattern>off</span>
+            </p>
+            <div class="speakerphone-led-table" id="speakerphone-led-states">
+              <!-- One row per state (error / backend_unready / mic_muted /
+                   recording / idle_ready) with enabled + pattern controls
+                   + preview. Rendered by admin-speakerphone-card.js. -->
+            </div>
+          </div>
+
+          <div class="speakerphone-subsection">
+            <h5>Default meeting profile</h5>
+            <div class="settings-field">
+              <label for="speakerphone-profile-name">Name</label>
+              <input
+                type="text"
+                id="speakerphone-profile-name"
+                data-profile-field="name"
+                maxlength="64"
+              />
+            </div>
+            <div class="settings-field">
+              <label for="speakerphone-profile-langs">Languages</label>
+              <select
+                id="speakerphone-profile-langs"
+                data-profile-field="languages"
+                multiple
+                size="4"
+              ></select>
+              <p class="settings-field-help speakerphone-subsection-hint">
+                Pick one or two languages. Phone-button cycles the
+                direction across these (e.g. EN → JA → Both).
+              </p>
+            </div>
+            <div class="settings-field">
+              <label for="speakerphone-profile-room">Room TTS direction</label>
+              <select
+                id="speakerphone-profile-room"
+                data-profile-field="room_tts_language"
+              ></select>
+            </div>
+            <div class="settings-field">
+              <label for="speakerphone-profile-interp">
+                <input
+                  type="checkbox"
+                  id="speakerphone-profile-interp"
+                  data-profile-field="interpretation_enabled"
+                />
+                Interpretation enabled
+              </label>
+            </div>
+          </div>
+
+          <!-- Button-press confirmation is now shown on the HDMI
+               kiosk screen (kiosk-button-toast.js) + the SP325 Mute
+               LED ring - no spoken audio cue. -->
+
+          <div class="speakerphone-actions">
+            <button
+              type="button"
+              class="btn-ghost"
+              id="speakerphone-led-test"
+            >Test LEDs</button>
+            <button
+              type="button"
+              class="btn-ghost"
+              id="speakerphone-reset"
+            >Reset to defaults</button>
+            <span
+              class="speakerphone-status"
+              id="speakerphone-status"
+              role="status"
+              aria-live="polite"
+            ></span>
+          </div>
+        </section>
+      </section>
+
+      </div>
+    </div>
+    <div class="settings-footer">
+      <div class="settings-status" id="settings-status" role="status" aria-live="polite"></div>
+      <button id="btn-settings-save" class="btn-primary">Save</button>
+    </div>
+  </div>
+  <div class="settings-backdrop" id="settings-backdrop"></div>
+
+  <!-- Diagnostics panel - first-class system health + log viewer.
+       Slide-over from the right (wider than settings). All content is
+       admin-gated server-side; if the user isn't authorized, the panel
+       prompts them to authorize via Settings → Terminal access. -->
+  <div
+    class="diagnostics-panel"
+    id="diagnostics-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="diagnostics-panel-title"
+    aria-hidden="true"
+    tabindex="-1"
+  >
+    <div class="diag-header">
+      <h3 id="diagnostics-panel-title">Diagnostics</h3>
+      <div class="diag-header-tabs" role="tablist">
+        <button class="diag-tab active" data-tab="health" role="tab" aria-selected="true">Health</button>
+        <button class="diag-tab" data-tab="issues" role="tab" aria-selected="false">Issues <span class="diag-tab-badge" id="diag-issues-badge"></span></button>
+        <button class="diag-tab" data-tab="server-log" role="tab" aria-selected="false">Server log</button>
+        <button class="diag-tab" data-tab="meeting-log" role="tab" aria-selected="false">Meeting terminal log</button>
+      </div>
+      <button id="btn-diagnostics-close" class="btn-ghost" title="Close diagnostics" aria-label="Close diagnostics">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Forbidden banner: shown when /api/diag/* returns 403. -->
+    <div class="diag-forbidden" id="diag-forbidden" hidden>
+      <div class="diag-forbidden-body">
+        <strong>Authorize this browser to view diagnostics</strong>
+        <p>Diagnostics surfaces server logs and process state, so it's restricted to admin browsers. Open <em>Settings → Terminal access</em> and click <em>Authorize this browser</em>, then reopen Diagnostics.</p>
+        <button class="btn-primary-inline" id="diag-go-authorize">Open Settings</button>
+      </div>
+    </div>
+
+    <div class="diag-body" id="diag-body">
+
+      <!-- ── Tab: Health ────────────────────────────────────────── -->
+      <section class="diag-tab-panel active" data-tab-panel="health">
+        <div class="diag-crash-banner" id="diag-crash-banner" hidden>
+          <strong>Unhandled crash detected.</strong>
+          <span id="diag-crash-detail"></span>
+        </div>
+
+        <h4 class="diag-section-title">Backends</h4>
+        <div class="diag-card-grid" id="diag-backends-grid">
+          <div class="diag-empty">Loading…</div>
+        </div>
+
+        <h4 class="diag-section-title">System resources</h4>
+        <div class="diag-card-grid" id="diag-system-grid">
+          <div class="diag-empty">Loading…</div>
+        </div>
+
+        <h4 class="diag-section-title">GPU</h4>
+        <div class="diag-gpu-error" id="diag-gpu-error" hidden></div>
+        <div class="diag-card-grid" id="diag-gpu-card-grid">
+          <div class="diag-empty">Loading…</div>
+        </div>
+        <div class="diag-gpu-subhead">Processes</div>
+        <table class="diag-gpu-table">
+          <thead><tr>
+            <th>Role</th><th>Container</th><th>PID</th><th>SM</th><th>VRAM</th>
+          </tr></thead>
+          <tbody id="diag-gpu-process-tbody">
+            <tr><td colspan="5" class="diag-empty">Loading…</td></tr>
+          </tbody>
+        </table>
+        <div class="diag-gpu-subhead">vLLM engines</div>
+        <table class="diag-gpu-table">
+          <thead><tr>
+            <th>Engine</th><th>Model</th><th>Run</th><th>Wait</th><th>KV</th>
+            <th>tok/s</th><th>TTFT p50</th><th>TPOT p50</th><th>MFU</th>
+          </tr></thead>
+          <tbody id="diag-gpu-engine-tbody">
+            <tr><td colspan="9" class="diag-empty">Loading…</td></tr>
+          </tbody>
+        </table>
+
+        <h4 class="diag-section-title">Containers</h4>
+        <div class="diag-card-grid" id="diag-containers-grid">
+          <div class="diag-empty">Loading…</div>
+        </div>
+
+        <h4 class="diag-section-title">Event loop</h4>
+        <div class="diag-card-grid" id="diag-loop-grid">
+          <div class="diag-empty">Loading…</div>
+        </div>
+      </section>
+
+      <!-- ── Tab: Issues ────────────────────────────────────────── -->
+      <section class="diag-tab-panel" data-tab-panel="issues">
+        <div class="diag-toolbar">
+          <label>
+            Min level
+            <select id="diag-issues-level">
+              <option value="WARNING" selected>Warning</option>
+              <option value="ERROR">Error</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </label>
+          <label>
+            Component
+            <input type="text" id="diag-issues-component" placeholder="e.g. translation, slides, tts" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="diag-toolbar-toggle">
+            <input type="checkbox" id="diag-issues-autorefresh" checked>
+            <span>Auto-refresh</span>
+          </label>
+          <button class="btn-ghost-inline" id="diag-issues-refresh">Refresh</button>
+          <button class="btn-ghost-inline" id="diag-issues-clear">Clear view</button>
+        </div>
+        <div class="diag-issues-list" id="diag-issues-list"></div>
+      </section>
+
+      <!-- ── Tab: Server log ────────────────────────────────────── -->
+      <section class="diag-tab-panel" data-tab-panel="server-log">
+        <div class="diag-toolbar">
+          <label>
+            Min level
+            <select id="diag-srvlog-level">
+              <option value="">All</option>
+              <option value="INFO">Info</option>
+              <option value="WARNING">Warning</option>
+              <option value="ERROR">Error</option>
+            </select>
+          </label>
+          <label>
+            Search
+            <input type="text" id="diag-srvlog-search" placeholder="substring filter" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="diag-toolbar-toggle">
+            <input type="checkbox" id="diag-srvlog-live" checked>
+            <span>Live tail</span>
+          </label>
+          <label class="diag-toolbar-toggle">
+            <input type="checkbox" id="diag-srvlog-autoscroll" checked>
+            <span>Autoscroll</span>
+          </label>
+          <label class="diag-toolbar-toggle">
+            <input type="checkbox" id="diag-srvlog-wrap">
+            <span>Wrap lines</span>
+          </label>
+          <a class="btn-ghost-inline" id="diag-srvlog-download" href="/api/diag/log/server?lines=5000" download="server.log">Download</a>
+        </div>
+        <div class="diag-log-viewer" id="diag-srvlog-viewer" data-wrap="false"></div>
+      </section>
+
+      <!-- ── Tab: Meeting terminal log ─────────────────────────── -->
+      <section class="diag-tab-panel" data-tab-panel="meeting-log">
+        <p class="diag-tab-help">Terminal output captured by autosre during a meeting (per-meeting tmux scrollback).</p>
+        <div class="diag-toolbar">
+          <label>
+            Meeting
+            <select id="diag-mtglog-select">
+              <option value="">Loading meetings…</option>
+            </select>
+          </label>
+          <label class="diag-toolbar-toggle">
+            <input type="checkbox" id="diag-mtglog-wrap">
+            <span>Wrap lines</span>
+          </label>
+          <button class="btn-ghost-inline" id="diag-mtglog-refresh">Refresh</button>
+        </div>
+        <div class="diag-log-viewer" id="diag-mtglog-viewer" data-wrap="false">
+          <div class="diag-empty">Select a meeting to view its terminal log.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="diagnostics-backdrop" id="diagnostics-backdrop"></div>
+

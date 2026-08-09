@@ -1,0 +1,17 @@
+/* Meeting Scribe - sign-in (/auth) entry (compiled to dist/auth.css).
+ *
+ * The /auth page HTML is generated server-side in
+ * src/meeting_scribe/routes/guest_auth.py (and rendered admin-only by
+ * the net daemon's :4443 admin_app via render_auth_page). Tailwind
+ * scans that .py file as plain text - class names in the string
+ * templates get picked up.
+ *
+ * Shares the admin SPA's unified @theme palette.
+ */
+
+@import "./lib/base.css";
+@import "./components/_buttons.css";
+@import "./components/_form-controls.css";
+@import "./components/_setup.css";
+
+@source "../../../src/meeting_scribe/routes/guest_auth.py";

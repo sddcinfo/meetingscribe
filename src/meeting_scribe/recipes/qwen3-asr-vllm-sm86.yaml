@@ -1,0 +1,99 @@
+# Qwen3-ASR - Speech Recognition via vLLM, x86_64/sm_86 (RTX 3080 Ti 12GB) port
+# Same model as qwen3-asr-vllm.yaml (GB10/aarch64/sm_121); this variant
+# re-tunes every serving knob for a hard 12 GB discrete-GPU cap instead of
+# GB10's 124 GB unified-memory pool. Do not edit qwen3-asr-vllm.yaml to
+# "converge" the two - they target different hardware and stay separate
+# recipes on purpose (mirrors containers/vllm-asr/Dockerfile vs
+# containers/vllm-asr/Dockerfile.x86).
+# Superior Japanese quality. 52 languages, 97.9% language ID accuracy.
+
+model_key: asr-vllm-sm86
+model_id: Qwen/Qwen3-ASR-1.7B
+short_name: Qwen3-ASR-1.7B-sm86
+description: "ASR with superior Japanese quality (52 languages) - x86_64/Ampere sm_86 (RTX 3080 Ti 12GB) port"
+
+# Apache-2.0 open weights - no Hugging Face per-model acceptance required.
+gated: false
+
+mode: solo
+tensor_parallel: 1
+# Distinct from qwen3-asr-vllm.yaml's 8003: this recipe is not deployed
+# alongside the GB10 recipe (different host, different Helm chart), but it
+# lives in the same auto-discovered recipes/ directory as that one
+# (recipes.list_recipes / all_model_ids glob every *.yaml here), and
+# tests/test_recipes.py::test_no_port_collision asserts every recipe's
+# port is unique. 8004 is the next free slot after the pinned ClusterIP
+# ports in cluster_ips.py (8001/8002/8003/8010/8012).
+port: 8004
+
+max_model_len: 4096  # Audio-token headroom - unchanged from the GB10 recipe, keep.
+
+# 12288 MiB total on the RTX 3080 Ti. This fraction is a NEAR-ABSOLUTE cap.
+# GB10's gpu_memory_utilization=0.10 does NOT transfer: on a 124 GB unified
+# pool, 0.10 is ~12.4 GB of headroom (model + encoder cache), but 0.10 of
+# this card's 12 GB is only ~1.2 GB, nowhere near enough. 0.45 x 12288 MiB
+# is ~5.4 GiB, which is the recalibrated target: <=5.5 GiB for model
+# weights (~3.9 GB per the GB10 recipe) + the Qwen3-ASR audio encoder
+# cache, with no other tenant sharing this card. If engine init still
+# reports "No available memory for cache blocks" at 0.45, step down the
+# ladder to 0.40 (~4.8 GiB) before touching any other knob.
+gpu_memory_utilization: 0.45
+
+# Live meetings are near-serial (one active speaker segment transcribed at
+# a time), so this never needed GB10's max_num_seqs=4 - that headroom was
+# for encoder-cache slack on a much larger pool, not real concurrency. 2
+# leaves a little slack for a second in-flight request during handoff
+# without growing the KV-cache reservation on a card this size. Ladder to
+# 1 (fully serial) if the 0.45/0.40 gpu_memory_utilization rungs still OOM.
+max_num_seqs: 2
+
+# Qwen3-ASR takes exactly one audio clip per turn (see
+# scripts/benchmark_asr.py's Qwen3ASRModel.transcribe - a single
+# input_audio message per request). Capping the multimodal limit to 1
+# bounds the encoder-cache reservation instead of leaving it at vLLM's
+# permissive default, which matters directly under the 0.45 cap above.
+limit_mm_per_prompt:
+  audio: 1
+
+# Shrinks the multimodal encoder-cache reservation (same lever as
+# limit_mm_per_prompt, different axis: this bounds token-batch size rather
+# than clip count). Ladder to 2048 if 4096 doesn't leave enough headroom
+# under the 0.45/0.40 gpu_memory_utilization rungs.
+max_num_batched_tokens: 4096
+
+# Same choice as the GB10 recipe's `--enforce-eager` extra_arg: CUDA-graph
+# capture reserves extra scratch memory that this recipe has no room for
+# under a 5.5 GiB target on a 12 GB card. Skip it, eager mode only.
+enforce_eager: true
+
+# vLLM's default safetensors loader, not GB10's fastsafetensors. That
+# extra is a ~19x load-speedup on GB10's NVMe and needs `vllm[fastsafetensors]`
+# installed in the image; containers/vllm-asr/Dockerfile.x86 deliberately
+# does not install it (dead weight for this port, see that file's
+# comments), so requesting it here would fail at container boot.
+load_format: default
+
+kv_cache_dtype: null  # Unchanged from the GB10 recipe - vLLM default, no FP8 KV cache.
+
+# Left null on purpose. Two rungs are on the table if the 12 GB cap still
+# doesn't leave enough room once the model is live-tested on real
+# hardware, in this order: FP8-Marlin w8a16, then AWQ int4 per-group.
+# Either is adopted only after it passes the paired WER/CER gate against
+# the unquantized baseline (see scripts/benchmark_asr.py --compare-urls).
+# int8 per-tensor quantization is PROHIBITED for this model: Qwen3-ASR's
+# 1.7B decoder is small enough that per-tensor int8 breaks its special
+# tokens (the <asr_text>/language-tag markers benchmark_asr.py parses),
+# corrupting output structure rather than just adding noise.
+quantization: null
+
+extra_args: []  # Nothing left over - every GB10 extra_arg is now a first-class field above.
+
+capabilities:
+  tool_calling: false
+  reasoning: false
+  multimodal: true  # Audio input
+  max_context: 4096
+  active_params: "1.7B"
+  total_params: "1.7B"
+
+best_for: "Real-time multilingual ASR on a 12GB discrete Ampere GPU (RTX 3080 Ti); GB10-derived, memory knobs re-tuned for the hard 12GB cap"

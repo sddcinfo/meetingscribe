@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# meeting-scribe pre-commit hook - fast, commit-frequency safe.
+#
+# Stage split (two-stage): cheap checks here, heavy whole-repo
+# validation in ``.githooks/pre-push``. The fast set:
+#
+# * secret scan (staged-files-only sensitive-data scan)
+#
+# The saved-meeting live ASR/translation/TTS regression used to run
+# here too, but it hits the local GPU backends (tens of seconds, and it
+# stalls while they warm), and it holds ``.git/index.lock`` for its
+# whole run, which serializes and blocks parallel-session commits. It
+# now runs at pre-push behind ``CI_LOCAL_FULL=1`` (the dev -> main gate),
+# never on every commit. Other whole-repo validators
+# (``check_ui_style.py``, ``validate_how_it_works.py``) likewise live in
+# pre-push, which runs ``scripts/ci_local.py`` to mirror CI.
+#
+# Enable once per clone (also enables pre-push):
+# git config core.hooksPath .githooks
+#
+# Bypass in an emergency:
+# git commit --no-verify (CI still gates the PR)
+
+set -u
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+fail=0
+PY="${CI_LOCAL_PY:-python3}"
+
+run_blocking() {
+  local name="$1"
+  shift
+  if ! "$@"; then
+    fail=1
+    echo
+    echo "pre-commit: [$name] FAILED (blocking)"
+  fi
+}
+
+if [ -f scripts/check_secrets.py ]; then
+  run_blocking "check-secrets" "$PY" scripts/check_secrets.py
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo
+  echo "pre-commit: blocking validators failed. Fix and re-stage."
+  exit 1
+fi

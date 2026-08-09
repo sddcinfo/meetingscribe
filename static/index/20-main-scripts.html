@@ -1,0 +1,820 @@
+  <main>
+    <!-- ═══ SETUP MODE ═══ -->
+    <div id="room-setup" class="room-setup">
+      <div class="room-canvas" id="room-canvas"></div>
+      <div class="setup-footer">
+        <div class="setup-toolbar">
+        <div class="preset-selector" id="preset-selector">
+          <button class="preset-btn" data-preset="boardroom" data-default-seats="8" title="Boardroom · 8 seats">
+            <svg width="18" height="12" viewBox="0 0 18 12"><ellipse cx="9" cy="6" rx="8" ry="5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="round" data-default-seats="6" title="Round · 6 seats">
+            <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="square" data-default-seats="4" title="Square · 4 seats">
+            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button class="preset-btn active" data-preset="rectangle" data-default-seats="2" title="Rectangle · 2 seats">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="1" y="1" width="16" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="classroom" data-default-seats="8" title="Classroom · 8 seats">
+            <svg width="16" height="12" viewBox="0 0 16 12"><rect x="1" y="1" width="14" height="2" rx="1" fill="currentColor" opacity="0.3"/><circle cx="4" cy="7" r="1.5" fill="currentColor"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/><circle cx="12" cy="7" r="1.5" fill="currentColor"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="u_shape" data-default-seats="10" title="U-Shape · 10 seats">
+            <svg width="14" height="12" viewBox="0 0 14 12"><path d="M2 2v8h10V2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="pods" data-default-seats="12" title="Pods · 12 seats">
+            <svg width="16" height="12" viewBox="0 0 16 12"><rect x="1" y="1" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="0.8"/><rect x="10" y="1" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="0.8"/><rect x="1" y="7" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="0.8"/><rect x="10" y="7" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="0.8"/></svg>
+          </button>
+          <button class="preset-btn" data-preset="freeform" data-default-seats="4" title="Free-form · 4 seats">
+            <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="3" cy="4" r="1.5" fill="currentColor"/><circle cx="10" cy="3" r="1.5" fill="currentColor"/><circle cx="6" cy="9" r="1.5" fill="currentColor"/><circle cx="11" cy="11" r="1.5" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="add-table-group">
+          <button id="btn-add-table" class="btn-add-seat" title="Add a table with the chosen number of seats around it">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 10v4M10 12h4"/></svg>
+            Table +
+          </button>
+          <input type="number" id="seat-count-input" class="seat-count-input" min="1" max="20" value="2" title="Number of seats to place around the new table" aria-label="Seats">
+          <span class="add-table-group-label">seats</span>
+        </div>
+        <button id="btn-add-seat" class="btn-add-seat" title="Add a single seat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Seat
+        </button>
+        <button id="btn-clear-layout" class="btn-add-seat" title="Clear the layout back to empty">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          Clear
+        </button>
+        <div class="language-selector" id="language-selector" role="group" aria-label="Meeting languages">
+          <select id="lang-a-select" class="lang-select" aria-label="First meeting language">
+            <!-- Populated by JS from /api/languages -->
+          </select>
+          <span class="lang-pair-sep" aria-hidden="true">↔</span>
+          <select id="lang-b-select" class="lang-select" aria-label="Second meeting language">
+            <!-- Populated by JS from /api/languages. The setup screen is
+                 always bilingual - single-language meetings live behind
+                 the "Quick start English" button on the homepage. -->
+          </select>
+        </div>
+        </div><!-- /.setup-toolbar -->
+        <div class="setup-body">
+        <section class="setup-audio-routing-card" id="setup-audio-routing-card" data-mode="setup" aria-label="Meeting audio routing">
+          <div class="setup-audio-routing-header">
+            <div>
+              <h3>Meeting audio</h3>
+              <p class="audio-routing-status">Loading…</p>
+              <p class="setup-audio-hint field-help">Settings apply when you click Start.</p>
+            </div>
+            <button type="button" class="audio-refresh-btn setup-audio-refresh" title="Refresh audio devices">
+              Refresh
+            </button>
+          </div>
+          <div class="setup-audio-routing-grid">
+            <label>
+              <span>Microphone</span>
+              <select class="audio-routing-select audio-mic-select" aria-describedby="setup-audio-mic-help">
+                <option value="">Browser microphone</option>
+              </select>
+            </label>
+            <label>
+              <span>In-room TTS speaker</span>
+              <select class="audio-routing-select audio-room-sink-select" aria-describedby="setup-audio-room-help">
+                <option value="">No in-room speaker</option>
+              </select>
+            </label>
+            <label>
+              <span>Admin TTS output</span>
+              <select class="audio-routing-select audio-admin-sink-select" aria-describedby="setup-audio-admin-help">
+                <option value="">No server-side admin output</option>
+              </select>
+            </label>
+            <label>
+              <span>Admin TTS language</span>
+              <select class="audio-routing-select audio-admin-language-select">
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label class="setup-audio-toggle">
+              <input type="checkbox" class="audio-mic-active-toggle">
+              <span>Use selected mic for ASR</span>
+            </label>
+            <label>
+              <span>Room TTS language</span>
+              <select class="audio-routing-select audio-room-language-select">
+                <option value="all">All translated languages</option>
+              </select>
+            </label>
+            <label>
+              <span>Voice</span>
+              <select class="audio-routing-select audio-voice-mode-select" aria-describedby="setup-audio-voice-mode-help">
+                <option value="">Loading…</option>
+              </select>
+            </label>
+            <label class="setup-audio-toggle">
+              <input type="checkbox" class="interpretation-enabled-toggle">
+              <span>Hold room speaker until pause</span>
+            </label>
+            <label>
+              <span>Pause before TTS</span>
+              <input type="number" class="interpretation-pause-sec" min="0.5" max="10" step="0.1" value="2.0">
+            </label>
+            <label>
+              <span>Idle drain</span>
+              <input type="number" class="interpretation-idle-sec" min="1" max="30" step="0.5" value="5.0">
+            </label>
+          </div>
+          <p id="setup-audio-mic-help" class="setup-audio-help">
+            Choose the SP325 mic here before starting the meeting. Room TTS output is allowed only when it matches the active server mic.
+          </p>
+          <p id="setup-audio-voice-mode-help" class="setup-audio-help">
+            Studio voice: Qwen3-TTS's built-in voices (fast, commercial-safe).
+            Participant voice: clones each speaker's own voice from live audio (~0.8 s slower per segment). Changes here update the global default.
+          </p>
+          <p id="setup-audio-room-help" class="setup-audio-help"></p>
+          <p id="setup-audio-admin-help" class="setup-audio-help"></p>
+          <p class="audio-mic-active-status setup-audio-status"></p>
+          <p class="audio-refresh-status setup-audio-status"></p>
+          <p class="interpretation-status setup-audio-status"></p>
+          <div class="audio-device-volumes setup-audio-volumes" aria-live="polite"></div>
+        </section>
+        <section class="setup-glasses" id="setup-glasses" data-mode="setup" aria-label="Glasses lens display">
+          <label class="setup-audio-toggle">
+            <input type="checkbox" class="glasses-lens-toggle">
+            <span>Show translation on glasses lens (applies to this and later meetings)</span>
+          </label>
+          <p class="glasses-status setup-audio-status" aria-live="polite"></p>
+        </section>
+        <aside class="setup-start-cta">
+          <button id="btn-start-meeting" class="btn-start-meeting">
+            Start Meeting
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+          </button>
+          <p class="setup-hint" id="setup-hint">Enroll each speaker's voice to begin</p>
+          <!-- Backends-warming banner: only visible while ASR/translate are
+               still cold-starting after a server restart. The /api/status
+               poll loop flips its visibility + disables the Start button
+               so the operator sees "wait" instead of clicking through to
+               a 503 modal. -->
+          <div id="backends-warming-banner" class="backends-warming-banner" style="display:none">
+            <span class="backends-warming-icon">◐</span>
+            <span class="backends-warming-text">Backends warming up…</span>
+            <span class="backends-warming-detail" id="backends-warming-detail"></span>
+          </div>
+        </aside>
+        </div><!-- /.setup-body -->
+      </div>
+    </div>
+
+    <!-- ═══ MEETING MODE ═══ -->
+    <div id="meeting-mode" style="display:none">
+      <!-- Inline Phase B finalize banner. Sits above the transcript when
+           the operator opens a meeting that is still finalizing in the
+           background OR whose finalize failed and is awaiting Reprocess
+           / Dismiss. Hydrated from /api/meetings/{id}.phase_b_progress
+           and updated live via the background_finalize_progress WS event. -->
+      <div class="meeting-detail-finalize-banner" id="meeting-detail-finalize-banner" style="display:none" role="status" aria-live="polite">
+        <div class="meeting-detail-finalize-row">
+          <span class="meeting-detail-finalize-label">Finalizing...</span>
+          <span class="meeting-detail-finalize-eta"></span>
+          <span class="meeting-detail-finalize-step"></span>
+        </div>
+        <div class="meeting-detail-finalize-bar"><div class="meeting-detail-finalize-fill"></div></div>
+        <div class="meeting-detail-finalize-actions"></div>
+      </div>
+
+      <!-- Meeting summary bar - past-meeting review only, slim header that opens the finalization modal -->
+      <div class="meeting-summary-panel" id="meeting-summary-panel" style="display:none"></div>
+
+      <!-- Compact table + speakers strip -->
+      <div class="meeting-table-strip" id="meeting-table-strip"></div>
+
+      <!-- Admin "translation + terminal" view: when the Terminal button
+           is toggled on, the lazy-loaded terminal-panel.js docks its
+           root inside this host. Mirrors the slide-bar's layout role
+           - same drag-resize feel, same place above the transcript.
+           Hidden via inline style + body.view-terminal-host-active
+           cascade in _state.css. -->
+      <div id="admin-terminal-host" class="admin-terminal-host"></div>
+
+      <!-- Speaker timeline (meeting review) -->
+      <div class="speaker-timeline" id="speaker-timeline" style="display:none">
+        <div class="speaker-timeline-lanes" id="speaker-timeline-lanes"></div>
+        <div class="speaker-timeline-cursor" id="speaker-timeline-cursor"></div>
+        <div class="speaker-timeline-times" id="speaker-timeline-times"></div>
+      </div>
+
+      <!-- Real-time metrics dashboard (split-view alongside transcript) -->
+      <div class="metrics-dashboard" id="metrics-dashboard" style="display:none">
+        <div class="metrics-panel-header">
+          <span class="metrics-panel-title">Performance</span>
+          <span class="metrics-panel-badge" id="mc-status">LIVE</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-card-label">ASR</div>
+            <div class="metric-card-value" id="mc-asr">-</div>
+            <div class="metric-card-sub" id="mc-asr-sub"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Translation</div>
+            <div class="metric-card-value" id="mc-trans">-</div>
+            <div class="metric-card-sub" id="mc-trans-sub"></div>
+          </div>
+          <div class="metric-card metric-card-wide">
+            <div class="metric-card-label">GPU VRAM</div>
+            <div class="metric-bar-container">
+              <div class="metric-bar" id="mc-vram-bar" style="width:0%"></div>
+            </div>
+            <div class="metric-card-value" id="mc-vram">-</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Audio</div>
+            <div class="metric-card-value" id="mc-audio">-</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Connections</div>
+            <div class="metric-card-value" id="mc-health">-</div>
+          </div>
+          <div class="metric-card metric-card-wide">
+            <div class="metric-card-label">Backends</div>
+            <div class="metric-card-value metric-backends" id="mc-backends">-</div>
+          </div>
+          <!-- W5: Reliability tiles. Surfaces the signals that today's
+               2026-04-30 ASR cascade incident hid behind log scraping -
+               operators can SEE degradation building before it kills a
+               meeting. -->
+          <div class="metric-card">
+            <div class="metric-card-label">ASR RTT p95</div>
+            <div class="metric-card-value" id="mc-asr-rtt-p95">-</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Watchdog (1m)</div>
+            <div class="metric-card-value" id="mc-watchdog-fires">-</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Time Since Final</div>
+            <div class="metric-card-value" id="mc-since-final">-</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">GPU Free</div>
+            <div class="metric-card-value" id="mc-gpu-free">-</div>
+          </div>
+        </div>
+        <div class="backend-detail-panel" id="backend-detail-panel"></div>
+        <div class="backend-detail-panel" id="system-resources-panel"></div>
+      </div>
+
+      <!-- View-only takeover bar - visible only when ``body.view-only``
+           is set (see CSS). When the operator lands on the live
+           meeting from a tab that doesn't hold the per-tab recorder
+           ownership token (after a hard reload, after a new tab opens,
+           after a fresh sign-in post-restart), the live meeting still
+           shows but the control-bar is hidden. This bar exposes an
+           explicit takeover path so the operator isn't stuck staring
+           at "Viewing &lt;mid&gt; (read-only)". Hidden in popout mode. -->
+      <div class="takeover-bar" id="takeover-bar">
+        <span class="takeover-bar-label">Read-only view. Recorder ownership is on another tab.</span>
+        <button id="btn-takeover-recording" class="btn-takeover-recording" type="button" title="Take over the active recording. The other tab will become a viewer.">Take over recording</button>
+      </div>
+
+      <!-- Control bar -->
+      <div class="control-bar" id="control-bar">
+        <div class="control-row control-row-primary">
+          <div class="control-meta">
+            <span class="timer" id="timer">00:00</span>
+            <span class="segment-count" id="segment-count">0 segments</span>
+          </div>
+          <!-- Audio routing popover.
+               Anchored to #btn-audio-routing in the header. Holds every
+               TTS/device-routing control. The legacy class/id surface is
+               preserved verbatim (.meeting-interpretation-enabled-toggle,
+               .meeting-admin-sink-select, …) so the existing event
+               handlers in _legacy.js + admin-audio-card.js continue to
+               read / write the same elements they always have. Only the
+               visual scaffold changed. -->
+          <div class="audio-pop meeting-interpretation-controls" id="meeting-interpretation-controls" data-audio-pop="1" role="dialog" aria-labelledby="audio-pop-title" aria-modal="false" aria-label="Interpretation audio routing" hidden>
+            <div class="audio-pop-head">
+              <h2 class="audio-pop-title" id="audio-pop-title">Audio</h2>
+              <button type="button" class="audio-pop-close" id="audio-pop-close" aria-label="Close audio panel">&times;</button>
+            </div>
+
+            <!-- SP325 mic-mode status chip + manual re-apply. Visibility-
+                 only: a green dot + percentage means the mic is in
+                 wideband mode (Japanese consonants intact); amber/red
+                 means the SP325 silently regressed to narrowband and
+                 ASR accuracy will suffer. Polled from
+                 /api/admin/speakerphone/wideband-status every 60 s.
+                 The button POSTs to wideband-apply to re-run the
+                 vendor HID config sequence on demand. -->
+            <div class="audio-pop-wideband" id="audio-pop-wideband">
+              <div class="audio-pop-wideband-line">
+                <span class="audio-pop-wideband-dot" id="wideband-dot" aria-hidden="true"></span>
+                <span class="audio-pop-wideband-label">Mic mode</span>
+                <span class="audio-pop-wideband-value" id="wideband-value">checking…</span>
+              </div>
+              <button type="button" class="audio-pop-wideband-apply" id="wideband-apply-btn"
+                title="Re-run the SP325 wideband HID command sequence (restores wideband mic mode without a Windows trip)">
+                Re-apply
+              </button>
+            </div>
+
+            <!-- Voice: fixed Qwen3-TTS studio speaker, one per language.
+                 Per-speaker voice cloning has been retired. Mirrors the
+                 room-setup and settings-panel selects so operators can
+                 see the voice without leaving the active meeting.
+                 Persisted via the same /api/admin/audio/interpretation
+                 endpoint. -->
+            <div class="audio-pop-section audio-pop-section-voice">
+              <div class="audio-pop-section-label">Voice</div>
+              <div class="audio-pop-voice-row">
+                <select class="audio-pop-voice-mode meeting-voice-mode-select" title="Studio: Qwen3-TTS's built-in voice, one fixed speaker per language.">
+                  <option value="">Loading…</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Master TTS engine switch + meeting-wide mic pause.
+                 ``Pause mic`` is the privacy hatch operators reach for
+                 first when something interrupts a meeting - surfacing it
+                 at the top of the panel beats burying it next to the
+                 device list. -->
+            <div class="audio-pop-master">
+              <label class="audio-pop-switch meeting-room-tts-toggle" title="Hold room-speaker translated audio until a pause. Browser + BT listeners always get real-time TTS regardless of this toggle.">
+                <input type="checkbox" class="meeting-interpretation-enabled-toggle">
+                <span class="audio-pop-switch-label">
+                  <span class="audio-pop-switch-name">Room speaker</span>
+                  <span class="audio-pop-switch-hint">Hold output until pause (room-sink only)</span>
+                </span>
+                <span class="audio-pop-switch-track" aria-hidden="true"><span class="audio-pop-switch-knob"></span></span>
+              </label>
+              <button type="button" class="audio-pop-mic btn-ghost interpretation-mute-mic" title="Pause the microphone: no audio is recorded or transcribed while paused">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3"/>
+                  <path d="M5 11a7 7 0 0 0 14 0"/>
+                  <path d="M12 18v3"/>
+                </svg>
+                <span>Pause mic</span>
+              </button>
+            </div>
+
+            <!-- Per-device rows. The legacy admin-sink + admin-lang +
+                 interpretation-mute-room pair drives the "Room
+                 speaker" row; the bluetooth listener inventory below
+                 is rendered into .audio-pop-bt-list by JS. -->
+            <div class="audio-pop-section">
+              <div class="audio-pop-section-label">Room speaker</div>
+              <div class="audio-pop-device" data-device-role="room">
+                <div class="audio-pop-device-head">
+                  <span class="audio-pop-device-dot" aria-hidden="true"></span>
+                  <select class="audio-pop-device-sink meeting-room-sink-select" title="Pick the GB10-attached output (USB speakerphone, line-out…)">
+                    <option value="">No room speaker</option>
+                  </select>
+                  <button type="button" class="audio-pop-mute btn-ghost interpretation-mute-room" title="Mute the room speaker">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <line x1="23" y1="9" x2="17" y2="15"/>
+                      <line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="audio-pop-device-foot">
+                  <label class="audio-pop-lang-label">Speaks</label>
+                  <select class="audio-pop-device-lang meeting-room-lang-select" title="What this device should speak">
+                    <option value="all">Dual</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin headset / personal output. Same wiring as before,
+                 visually demoted to a single row in the device list. -->
+            <div class="audio-pop-section">
+              <div class="audio-pop-section-label">Admin headset</div>
+              <div class="audio-pop-device" data-device-role="admin">
+                <div class="audio-pop-device-head">
+                  <span class="audio-pop-device-dot" aria-hidden="true"></span>
+                  <select class="audio-pop-device-sink meeting-admin-sink-select" title="Admin / personal headset output">
+                    <option value="">Admin default</option>
+                  </select>
+                  <button type="button" class="audio-pop-mute btn-ghost interpretation-mute-bt" title="Mute admin headset / BT clients">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <line x1="23" y1="9" x2="17" y2="15"/>
+                      <line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="audio-pop-device-foot">
+                  <label class="audio-pop-lang-label">Speaks</label>
+                  <select class="audio-pop-device-lang meeting-admin-lang-select" title="Admin headset target language">
+                    <option value="en">English</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Browser listeners - collective row, no per-listener
+                 device picker. Mute kills delivery for every guest /
+                 BT-paired phone tuned into /listen. -->
+            <div class="audio-pop-section audio-pop-section-web">
+              <div class="audio-pop-section-label">Web listeners</div>
+              <div class="audio-pop-device" data-device-role="web">
+                <div class="audio-pop-device-head">
+                  <span class="audio-pop-device-dot" aria-hidden="true"></span>
+                  <div class="audio-pop-device-name">
+                    <span class="audio-pop-device-name-text">Guests on this meeting</span>
+                    <span class="audio-pop-device-name-meta interpretation-status" id="audio-pop-web-status" aria-live="polite">-</span>
+                  </div>
+                  <button type="button" class="audio-pop-mute btn-ghost interpretation-mute-web" title="Mute browser interpretation listeners">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <line x1="23" y1="9" x2="17" y2="15"/>
+                      <line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Device-level volume mixer (USB + BT). Stays as a
+                 collapsible sub-panel since it's a tertiary control. -->
+            <div class="audio-pop-section">
+              <details class="audio-pop-volumes meeting-device-volumes-popover" data-open="false">
+                <summary class="audio-pop-volumes-summary meeting-device-volumes-toggle" aria-expanded="false" aria-controls="meeting-device-volumes-panel">
+                  Device volumes
+                </summary>
+                <div class="audio-pop-volumes-body meeting-device-volumes-panel" id="meeting-device-volumes-panel" role="region" aria-label="Per-device output volume">
+                  <div class="audio-device-volumes" aria-live="polite"></div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Aggregated status line - drives both the live status
+                 readout the legacy code already populates and a
+                 single-source-of-truth indicator inside the popover. -->
+            <div class="audio-pop-foot">
+              <span class="meeting-interpretation-status interpretation-status" aria-live="polite">-</span>
+            </div>
+          </div>
+          <label class="tts-mute-label" title="Mute TTS audio">
+            <input type="checkbox" id="tts-mute">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </label>
+          <button id="btn-listen" class="btn-ghost btn-listen-toggle" title="Listen to real-time interpreted audio in this browser">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+            </svg>
+            Browser
+          </button>
+          <select id="listen-lang" class="listen-lang-select" style="display:none" title="Interpretation language">
+          </select>
+          <select id="listen-mode" class="listen-lang-select" style="display:none" title="Interpretation mode">
+            <option value="translation">Translation only</option>
+            <option value="full">Full (pass-through + translation)</option>
+          </select>
+        </div>
+        <div class="control-row control-row-secondary">
+          <button id="btn-col-a" class="btn-ghost" title="Show only Language A" style="display:none"></button>
+          <button id="btn-col-b" class="btn-ghost" title="Show only Language B" style="display:none"></button>
+          <button id="btn-toggle-live" class="btn-ghost" title="Open pop-out translation view">Pop-out</button>
+          <button id="float-btn" class="btn-ghost" title="Float the captions above other windows (always on top)" style="display:none">Float</button>
+          <button id="float-settings-btn" class="btn-ghost" title="Configure the float overlay (size, panes, fonts, colors)" style="display:none">Float ⚙</button>
+          <button id="btn-toggle-terminal" class="btn-ghost" title="Show terminal above the transcript (admin debug view)">Terminal</button>
+          <button id="btn-scroll-dir" class="btn-ghost" title="Toggle transcript order (newest first / oldest first)">↑ Newest first</button>
+          <button id="btn-clear" class="btn-ghost" title="Clear transcript">Clear</button>
+
+          <!-- Glasses control strip: one-tap display-mode segment, TTS
+               pause/resume, live lens preview + health badge. Hidden
+               outside body.recording (css/src/components/_state.css) -
+               the buried settings panel stays the persistent-default
+               surface, this is the during-a-meeting quick control. -->
+          <div class="glasses-strip" id="glasses-strip" role="group" aria-label="Glasses lens controls">
+            <div class="glasses-strip-seg" role="group" aria-label="Glasses lens display mode">
+              <button type="button" id="glasses-strip-seg-both" class="btn-ghost glasses-strip-seg-btn" data-mode="both" aria-pressed="false" title="Show both languages on the lens">Both</button>
+              <button type="button" id="glasses-strip-seg-en" class="btn-ghost glasses-strip-seg-btn" data-mode="en" aria-pressed="false" title="Show English only on the lens">EN</button>
+              <button type="button" id="glasses-strip-seg-ja" class="btn-ghost glasses-strip-seg-btn" data-mode="ja" aria-pressed="false" title="Show Japanese only on the lens">JA</button>
+            </div>
+            <button type="button" id="glasses-strip-tts-btn" class="btn-ghost glasses-strip-tts-btn" aria-pressed="false" title="Pause or resume glasses spoken audio">Pause glasses audio</button>
+            <div class="glasses-strip-sliders" role="group" aria-label="Glasses lens brightness and volume">
+              <label class="glasses-strip-slider-label" for="glasses-strip-brightness">
+                <span>Brightness</span>
+                <input type="range" id="glasses-strip-brightness" class="glasses-strip-slider" min="0" max="100" step="1" value="50" aria-label="Lens brightness">
+              </label>
+              <label class="glasses-strip-slider-label" for="glasses-strip-volume">
+                <span>Volume</span>
+                <input type="range" id="glasses-strip-volume" class="glasses-strip-slider" min="0" max="100" step="1" value="50" aria-label="Lens volume">
+              </label>
+            </div>
+            <div class="glasses-strip-lens">
+              <button type="button" id="glasses-strip-lens-thumb" class="glasses-strip-lens-thumb" title="Click to view the full-size lens preview" aria-haspopup="dialog">
+                <img id="glasses-strip-lens-img" class="glasses-strip-lens-img" alt="Live glasses lens preview">
+              </button>
+              <span id="glasses-strip-lens-badge" class="glasses-strip-lens-badge lens-badge-unknown" aria-live="polite">No signal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin slide controls - visible only when a deck is loaded
+           for the current meeting. Admin = operator's driving console
+           for the popout demo, so the slide preview is the primary
+           signal here. Layout: slides on the left, speaker notes on
+           the right, draggable splitter between them, height resize
+           handle on the bottom edge. Upload PPTX is NOT here on
+           purpose - decks are uploaded via the popout's Slides
+           button (or POST /slides/upload from the API), so the admin
+           bar reclaims that space for content. Both ratios persist
+           in localStorage. -->
+      <div id="admin-slide-bar" class="admin-slide-bar" style="display:none">
+        <div class="admin-slide-main">
+          <div class="admin-slide-pane admin-slide-pane-slides">
+            <div class="admin-slide-thumbs">
+              <figure class="admin-slide-thumb-wrap">
+                <figcaption class="admin-slide-thumb-caption" id="admin-slide-thumb-orig-cap">Source</figcaption>
+                <img id="admin-slide-thumb" alt="Current slide (original)">
+              </figure>
+              <figure class="admin-slide-thumb-wrap">
+                <figcaption class="admin-slide-thumb-caption" id="admin-slide-thumb-trans-cap">Translated</figcaption>
+                <img id="admin-slide-thumb-translated" alt="Current slide (translated)">
+                <div class="admin-slide-thumb-status" id="admin-slide-thumb-trans-status">Translating…</div>
+              </figure>
+            </div>
+            <div class="admin-slide-controls">
+              <button id="admin-slide-prev" class="btn-ghost" title="Previous slide (←)">◀</button>
+              <span id="admin-slide-label">0 / 0</span>
+              <button id="admin-slide-next" class="btn-ghost" title="Next slide (→)">▶</button>
+            </div>
+          </div>
+          <div id="admin-slide-splitter" class="admin-slide-splitter"
+               title="Drag to resize slides ↔ notes · double-click to reset"
+               role="separator" aria-orientation="vertical" aria-label="Resize slides vs notes">
+            <div class="admin-slide-splitter-grip"></div>
+          </div>
+          <div id="admin-slide-notes" class="admin-slide-pane admin-slide-pane-notes" aria-live="polite">
+            <div class="admin-slide-notes-label">Speaker notes</div>
+            <div class="admin-slide-notes-body" id="admin-slide-notes-body">No notes for this slide.</div>
+          </div>
+        </div>
+        <div id="admin-slide-resize" class="admin-slide-resize"
+             title="Drag to resize bar height · double-click to reset"
+             role="separator" aria-orientation="horizontal" aria-label="Resize slide preview height">
+          <div class="admin-slide-resize-grip"></div>
+        </div>
+      </div>
+
+      <!-- Transcript columns (unified grid for row alignment) -->
+      <div class="transcript-columns">
+        <!-- Column headers hidden - compact view is now the default -->
+        <div class="transcript-col-headers" style="display:none">
+          <div class="col-header">
+            <span class="col-header-label">Live</span>
+            <span class="col-header-hint">All languages</span>
+          </div>
+          <div class="col-header">
+            <span class="col-header-label" id="col-lang-a-label">Language A</span>
+            <span class="col-header-hint" id="col-lang-a-hint">original + translated</span>
+          </div>
+          <div class="col-header">
+            <span class="col-header-label" id="col-lang-b-label">Language B</span>
+            <span class="col-header-hint" id="col-lang-b-hint">original + translated</span>
+          </div>
+        </div>
+        <div class="transcript-grid-scroll" id="transcript-grid"></div>
+      </div>
+
+    </div>
+
+    <!-- ═══ LANDING PAGE ═══ -->
+    <div id="landing-mode" class="landing-mode" style="display:none">
+      <div class="landing-scroll">
+        <div class="landing-hero">
+          <div class="landing-hero-badge">Real-time multilingual transcription</div>
+          <h2>Your meetings, <br>understood in every language</h2>
+          <p>Meeting Scribe captures live audio, transcribes in real time, and translates between any pair of 10 supported languages, all running locally on your hardware.</p>
+          <div class="landing-cta-row">
+            <button class="landing-cta" id="landing-start-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+              Start a Meeting
+            </button>
+            <!-- Quick-start shortcut: skips the room-setup screen entirely
+                 and fires a monolingual English meeting. For the common
+                 "I just want to record a solo session in English" case,
+                 this is one click instead of five. -->
+            <button class="landing-cta-quick" id="landing-quick-english-btn" title="Skip setup and start a single-language English meeting">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              Quick start English
+            </button>
+          </div>
+        </div>
+
+        <div class="landing-steps">
+          <div class="landing-step">
+            <div class="landing-step-num">1</div>
+            <div>
+              <h3>Set up the room</h3>
+              <p>Choose a table layout and add seats for each participant. Optionally enroll speakers by recording a short voice sample so the system can identify who is speaking.</p>
+            </div>
+          </div>
+          <div class="landing-step">
+            <div class="landing-step-num">2</div>
+            <div>
+              <h3>Start the meeting</h3>
+              <p>Hit "Start Meeting" and speak normally. Audio is captured from your device microphone and the live transcript shows each utterance in its original language with the translation shown alongside.</p>
+            </div>
+          </div>
+          <div class="landing-step">
+            <div class="landing-step-num">3</div>
+            <div>
+              <h3>Speak in any supported language</h3>
+              <p>The system automatically detects the spoken language. Each utterance is transcribed in its original language and translated to the paired language in real time. Speaker identification labels who said what.</p>
+            </div>
+          </div>
+          <div class="landing-step">
+            <div class="landing-step-num">4</div>
+            <div>
+              <h3>Review when finished</h3>
+              <p>When you stop the meeting, an AI summary is generated with topics, decisions, action items, and speaker participation stats. Download the transcript as Markdown, plain text, or a ZIP archive.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="landing-features">
+          <h3>Capabilities</h3>
+          <div class="landing-features-grid">
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+              </div>
+              <strong>Live Transcription</strong>
+              <p>Speech-to-text with sub-second latency</p>
+            </div>
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <strong>Real-time Translation</strong>
+              <p>Any pair of 10 languages, bidirectional</p>
+            </div>
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <strong>Speaker Identification</strong>
+              <p>Knows who said what via voice diarization</p>
+            </div>
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <strong>AI Meeting Summary</strong>
+              <p>Topics, decisions, and action items</p>
+            </div>
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <strong>Fully Local</strong>
+              <p>All processing on-device, nothing leaves your network</p>
+            </div>
+            <div class="landing-feature">
+              <div class="landing-feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </div>
+              <strong>Interpretation Audio</strong>
+              <p>Near-real-time translated audio track streamed to hotspot guests in their chosen language</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="landing-footer-note">
+          <a href="/how-it-works" class="landing-tech-link">Technical architecture &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ VIEW MODE (past meeting) ═══ -->
+    <div id="view-mode" style="display:none">
+      <div class="transcript-columns">
+        <div class="transcript-col">
+          <div class="col-header"><span class="col-header-label">Transcript</span></div>
+          <div class="col-scroll" id="view-scroll">
+            <div class="transcript-empty" id="view-empty">
+              <p>Select a meeting from the sidebar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Audio player bar (bottom of screen for past meeting review) -->
+  <div class="player-bar" id="player-bar" style="display:none">
+    <button class="player-play" id="player-play">▶</button>
+    <span class="player-time" id="player-current">00:00</span>
+    <input type="range" class="player-scrub" id="player-scrub" min="0" max="100" value="0" step="0.1">
+    <span class="player-time" id="player-duration">00:00</span>
+    <select class="player-speed" id="player-speed">
+      <option value="1">1x</option>
+      <option value="1.5">1.5x</option>
+      <option value="2">2x</option>
+    </select>
+  </div>
+
+  <!-- Modal overlay -->
+  <div class="modal-overlay" id="modal-overlay" style="display:none">
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+
+  <!-- Glasses lens lightbox - full-size live preview opened by clicking
+       the control-bar strip's thumbnail (glasses-strip.js owns
+       open/close/backdrop/Escape). Shows the same already-captured
+       frame the thumbnail has, at native size, so no extra ch5 read
+       cost. Independent of the generic modal stack above: it has its
+       own live-refresh lifecycle, reusing the strip's existing poll
+       loop rather than the confirm/alert/prompt stack's semantics. -->
+  <div class="lens-lightbox-overlay" id="glasses-lens-lightbox" style="display:none">
+    <div class="lens-lightbox-card">
+      <div class="lens-lightbox-header">
+        <span class="lens-lightbox-title">Glasses lens, full size</span>
+        <span id="glasses-lens-lightbox-badge" class="glasses-strip-lens-badge lens-badge-unknown" aria-live="polite">No signal</span>
+        <button type="button" id="glasses-lens-lightbox-close" class="lens-lightbox-close" aria-label="Close full-size lens preview">&times;</button>
+      </div>
+      <div class="lens-lightbox-body">
+        <img id="glasses-lens-lightbox-img" class="lens-lightbox-img" alt="Live glasses lens preview, full size">
+      </div>
+    </div>
+  </div>
+
+  <!-- Room editor overlay - used mid-meeting and in review mode -->
+  <div class="room-editor-overlay" id="room-editor-overlay" style="display:none">
+    <div class="room-editor-header">
+      <div class="room-editor-title">
+        <span id="room-editor-title-text">Edit Room Layout</span>
+        <span class="room-editor-mode-badge" id="room-editor-mode-badge"></span>
+      </div>
+      <div class="room-editor-actions">
+        <button class="preset-btn" data-preset="boardroom" title="Boardroom">
+          <svg width="18" height="12" viewBox="0 0 18 12"><ellipse cx="9" cy="6" rx="8" ry="5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button class="preset-btn" data-preset="round" title="Round">
+          <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button class="preset-btn" data-preset="rectangle" title="Rectangle">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="1" y="1" width="16" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button id="room-editor-add-table" class="btn-add-seat" title="Add table">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 10v4M10 12h4"/></svg>
+          Table
+        </button>
+        <button id="room-editor-add-seat" class="btn-add-seat" title="Add seat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Seat
+        </button>
+        <button id="room-editor-close" class="btn-ghost" title="Close editor">Done</button>
+      </div>
+    </div>
+    <div class="room-editor-body">
+      <div class="room-editor-canvas" id="room-editor-canvas"></div>
+      <div class="room-editor-sidebar" id="room-editor-sidebar" style="display:none">
+        <div class="sidebar-title">Detected Voices</div>
+        <div class="sidebar-sub">Drag a voice onto a seat to assign it</div>
+        <div class="cluster-chips" id="cluster-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popout layout modules - classic scripts loaded before the
+       admin SPA module so the panel registry is populated by the time
+       scribe/index.js boots. -->
+  <script src="/static/js/popout-layout.js"></script>
+  <script src="/static/js/popout-layout-presets.js"></script>
+  <script src="/static/js/popout-layout-storage.js"></script>
+  <script src="/static/js/popout-layout-resizer.js"></script>
+  <script src="/static/js/popout-panel-registry.js"></script>
+  <script src="/static/js/popout-layout-render.js"></script>
+
+  <!-- Diagnostics view: native UI for system health + log inspection.
+       Loaded before the admin SPA module so the open/close hook is
+       bound by the time the header buttons start firing click events. -->
+  <script src="/static/js/diagnostics-panel.js"></script>
+
+  <!-- Bluetooth audio card. The script bails early if `#bt-card` isn't
+       in the DOM, so loading is safe on pages that don't expose the
+       admin settings panel. Wires the BT controls inside Settings →
+       Bluetooth audio to /api/admin/bt/* (cookie-auth + Origin gate). -->
+  <script src="/static/js/admin-audio-card.js"></script>
+  <script src="/static/js/admin-tts-output.js"></script>
+  <script src="/static/js/admin-glasses-card.js"></script>
+  <script src="/static/js/admin-bt-card.js"></script>
+  <script src="/static/js/admin-speakerphone-card.js"></script>
+  <script src="/static/js/admin-wan-card-render.js"></script>
+  <script src="/static/js/admin-wan-card.js"></script>
+
+  <script type="module" src="/static/js/scribe/index.js"></script>
+</body>
+</html>

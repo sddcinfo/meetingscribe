@@ -1,0 +1,28 @@
+-- Single-owner Bluetooth audio (system default: OFF for everyone).
+--
+-- The meeting-scribe operator is a headless, seatless service user, yet it
+-- must own the glasses A2DP sink so the server can play TTS to the glasses.
+-- The only reliable way to guarantee that is to make the operator the SOLE
+-- WirePlumber running a bluez audio monitor, so nothing races it for the
+-- endpoint.
+--
+-- The earlier approach (only setting with-logind = false) did not work and
+-- is why glasses BT "broke a few times": the BlueZ D-Bus policy on this
+-- image (/usr/share/dbus-1/system.d/bluetooth.conf ends with an allow-all
+-- default context) lets EVERY user talk to org.bluez, so there is no
+-- "bluetooth-group-gated" registration path. All three user WirePlumbers
+-- (the gdm greeter, any dev login, the operator) kept their bluez monitors
+-- enabled and fought over the endpoint. The operator's journal showed weeks
+-- of `RegisterProfile() failed: NotPermitted` and `Multiple sound server
+-- instances ... trying to use Bluetooth audio at the same time`, and the
+-- seatless operator frequently lost the race.
+--
+-- Fix: disable the bluez audio monitor for everyone here, then re-enable it
+-- for the operator alone in ~operator/.config (99-ms-bt-owner-on.lua). This
+-- file loads after 50-bluez-config.lua (which enables the monitor) and
+-- before the operator's 99- override. WP 0.4 gates the monitor on exactly
+-- this flag: 30-bluez-monitor.lua defers the check into bluez_monitor.enable(),
+-- run after every fragment loads, so the last assignment wins. This is the
+-- same pattern the stock config uses to disable the MIDI monitor
+-- (50-bluez-midi-config.lua sets bluez_midi_monitor.enabled = false).
+bluez_monitor.enabled = false

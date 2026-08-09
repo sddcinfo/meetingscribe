@@ -1,0 +1,18 @@
+# meeting-scribe - demo overrides (for local evaluation / demos)
+#
+# Usage: helm install meeting-scribe ./helm/meeting-scribe -f values.yaml -f values-demo.yaml
+
+demo:
+  enabled: true
+  inject:
+    asrOom: true
+    ttsUnhealthy: true
+
+# Demo: single replica, no PDBs - safe for ephemeral test clusters
+pdb:
+  pyannote:
+    enabled: false
+  tts:
+    enabled: false
+  vllmAsr:
+    enabled: false

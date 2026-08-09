@@ -1,0 +1,445 @@
+/* Meeting Scribe - reader view components.
+ *
+ * Imported by static/css/src/reader.css. The reader is the bilingual
+ * split-pane transcript display seen by hotspot guests on iPads,
+ * iPhones, and via the Electron overlay (which loads /reader in a
+ * frameless always-on-top window). Layout adapts:
+ * - Phones (<768px): stack vertically (pane-a top, pane-b bottom)
+ * - iPad landscape (820-1400 × ≤1100): tighter padding
+ * - Desktop (≥1200px): bigger text, more padding
+ * - Monolingual meetings: pane-b collapses
+ *
+ * JS toggles:
+ * .dot.idle on the recording indicator
+ * body.monolingual to collapse pane-b
+ *
+ * Text-size buttons (A+ / A-) set `--text-scale` on <html>; segment
+ * text consumes it via calc(…).
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+@layer base {
+  /* Reader uses iOS safe-area insets so home-indicator + notch don't
+   * clip pane content. The variables live at :root so JS can read
+   * computed values when needed. */
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
+@layer components {
+  .root {
+    @apply flex flex-col;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .bar {
+    background: var(--color-bg-surface);
+    border-bottom: 1px solid var(--color-border);
+    /* Wrap controls onto a second row when the reader is squeezed
+     * into a small PiP window - without flex-wrap the A+/A-/dir
+     * buttons spill off the right edge of a 500-px-wide float.
+     */
+    @apply flex items-center gap-3 flex-shrink-0 flex-wrap;
+    padding: 0.35rem 1rem;
+    padding-left: calc(1rem + var(--safe-left));
+    padding-right: calc(1rem + var(--safe-right));
+  }
+  .bar .dot {
+    background: var(--color-recording);
+    @apply w-2 h-2 rounded-full flex-shrink-0;
+    animation: reader-pulse 2s ease-in-out infinite;
+  }
+  .bar .dot.idle {
+    background: var(--color-info-dim);
+    animation: none;
+  }
+  .bar .title {
+    color: var(--color-text-muted);
+    @apply text-[0.7rem] font-semibold uppercase tracking-wider;
+  }
+  .bar .lang-label {
+    color: var(--color-text-muted);
+    @apply ml-auto text-[0.65rem];
+  }
+  .bar .dir-btn {
+    background: var(--color-bg-surface);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+    font-family: var(--font-ui);
+    @apply text-[0.65rem] px-2 py-0.5 rounded-md leading-none whitespace-nowrap cursor-pointer;
+  }
+
+  .waiting {
+    color: var(--color-text-muted);
+    @apply flex-1 flex items-center justify-center text-xl;
+  }
+  .waiting .dots::after {
+    content: "";
+    animation: reader-dots 1.5s steps(4, end) infinite;
+  }
+
+  .split {
+    @apply flex-1 flex overflow-hidden;
+  }
+  .pane {
+    @apply flex-1 flex flex-col overflow-hidden;
+  }
+  .pane-a {
+    border-right: 1px solid var(--color-border);
+  }
+
+  .pane-label {
+    background: var(--color-bg-deep);
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border);
+    @apply flex-shrink-0 text-[0.6rem] font-bold uppercase tracking-wider;
+    padding: 0.25rem 1.25rem;
+  }
+  .pane-a .pane-label {
+    color: var(--color-speaker-2);
+    padding-left: calc(1.25rem + var(--safe-left));
+  }
+  .pane-b .pane-label {
+    color: var(--color-speaker-1);
+    padding-right: calc(1.25rem + var(--safe-right));
+  }
+
+  .pane-scroll {
+    @apply flex-1 overflow-y-auto flex flex-col gap-2;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.75rem 1.25rem;
+    scroll-behavior: smooth;
+  }
+  .pane-a .pane-scroll {
+    padding-left: calc(1.25rem + var(--safe-left));
+  }
+  .pane-b .pane-scroll {
+    padding-right: calc(1.25rem + var(--safe-right));
+  }
+
+  .seg {
+    animation: reader-fade-up 0.2s ease;
+  }
+  .seg.no-anim {
+    animation: none;
+  }
+  .seg-text {
+    font-size: calc(clamp(1.5rem, 2.8vw, 2.4rem) * var(--text-scale, 1));
+    line-height: 1.4;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    word-break: break-word;
+  }
+  .seg-text.ja {
+    font-family: var(--font-ja);
+    font-size: calc(clamp(1.4rem, 2.6vw, 2.2rem) * var(--text-scale, 1));
+  }
+
+  .live {
+    color: var(--color-text-secondary);
+    @apply text-[0.95rem] italic flex-shrink-0;
+    min-height: 1.4em;
+  }
+  .live:empty {
+    @apply hidden;
+  }
+
+  /* Monolingual meeting: collapse the translation pane. */
+  body.monolingual .pane-b {
+    @apply hidden;
+  }
+  body.monolingual .pane-a {
+    border-right: none;
+  }
+  body.monolingual .pane-a .pane-label {
+    text-align: left;
+  }
+
+  /* ── Float / overlay mode ──────────────────────────────────
+   * The reader rendered as a chrome-free strip floated above other apps
+   * in a Chrome Document Picture-in-Picture window. Toggled by
+   * reader-app.js (body.float-mode) when the page is opened with ?float=1
+   * or its own Float button is pressed. Only the transcript text shows;
+   * the chrome (header bar, pane labels, borders) is dropped.
+   *
+   * A PiP window CANNOT be transparent to the desktop (the old Electron
+   * overlay could), so the window needs its own opaque background or the
+   * browser paints it white and white caption text vanishes. Give the
+   * float body a readable dark background by default (overridable via
+   * --float-window-bg); the inner elements stay transparent so the
+   * per-line / panel background modes layer on top of it. */
+  body.float-mode {
+    background: var(--float-window-bg, #14161b) !important;
+  }
+  body.float-mode .root,
+  body.float-mode .bar,
+  body.float-mode .split,
+  body.float-mode .pane,
+  body.float-mode .pane-scroll,
+  body.float-mode .waiting {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  /* Whole-content opacity = the float's "ghost" level. Applied here
+   * (not at the OS-window level) so it works identically for the
+   * Electron overlay and an in-browser PiP window. */
+  body.float-mode .root {
+    opacity: var(--float-opacity, 0.92);
+  }
+  /* Text-only: drop the header bar, pane labels, pane divider, and the
+   * slide viewer. The waiting hint stays (so an idle float still shows
+   * "Waiting for meeting" rather than a blank, un-clickable rectangle). */
+  body.float-mode.float-no-chrome .bar {
+    display: none;
+  }
+  body.float-mode .pane-label,
+  body.float-mode #slide-viewer-container {
+    display: none;
+  }
+  /* The float is a tall, narrow (portrait) caption column, so stack the panes
+   * vertically: original on top, translation below (when panes = both). With a
+   * single pane selected the visible pane just fills the column. The pane-a
+   * divider becomes a bottom border to match the stacked flow. */
+  body.float-mode .split {
+    flex-direction: column;
+  }
+  body.float-mode .pane-a {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+  /* Pane selection: original keeps pane A, translation keeps pane B. Single-pane
+   * floats drop the divider (nothing to divide). */
+  body.float-mode[data-float-panes="original"] .pane-b {
+    display: none;
+  }
+  body.float-mode[data-float-panes="original"] .pane-a,
+  body.float-mode[data-float-panes="translation"] .pane-a {
+    border-bottom: none;
+  }
+  body.float-mode[data-float-panes="translation"] .pane-a {
+    display: none;
+  }
+  /* Configurable text appearance. reader-app.js sets these CSS variables
+   * from the saved float config; every default reproduces the historical
+   * look, so an un-customized float is unchanged. */
+  body.float-mode .seg-text,
+  body.float-mode .live {
+    color: var(--float-text-color, #fff);
+  }
+  body.float-mode .seg-text {
+    font-weight: var(--float-font-weight, 600);
+    line-height: var(--float-line-height, 1.3);
+    /* Pin the float font size to a fixed rem x --text-scale, matching the
+     * settings-panel preview exactly. This MUST live here (higher specificity
+     * than the base/responsive .seg-text rules) because those responsive
+     * media-query overrides (desktop/iPad/phone) drop the var(--text-scale)
+     * multiplier, so without this the Font-scale slider does nothing whenever
+     * the float window lands in one of those width ranges. */
+    font-size: calc(1.6rem * var(--text-scale, 1));
+  }
+  body.float-mode .seg-text.ja {
+    font-size: calc(1.5rem * var(--text-scale, 1));
+  }
+  body.float-mode .pane-scroll {
+    text-align: var(--float-text-align, left);
+    padding: var(--float-padding, 16px);
+  }
+  /* Curated fonts: the config stores a key, the real stack lives here so a
+   * hand-edited settings.json can never inject an arbitrary family. JA keeps
+   * its dedicated face. */
+  body.float-mode.float-font-serif .seg-text:not(.ja) {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  body.float-mode.float-font-mono .seg-text:not(.ja) {
+    font-family: ui-monospace, "Cascadia Code", monospace;
+  }
+  body.float-mode.float-font-rounded .seg-text:not(.ja) {
+    font-family: "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+  }
+  body.float-mode.float-font-sans .seg-text:not(.ja) {
+    font-family: var(--font-ui);
+  }
+
+  /* Legibility scrim: a dark text-shadow under the text, now scaled by
+   * --float-shadow-strength (0 = off, 1 = legacy, up to 3 = heavy) so it can
+   * be dialled for a bright vs. busy background. */
+  body.float-mode.float-scrim .seg-text,
+  body.float-mode.float-scrim .live {
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / calc(0.85 * var(--float-shadow-strength, 1))),
+      0 0 6px rgb(0 0 0 / calc(0.55 * var(--float-shadow-strength, 1)));
+  }
+  /* Outline/stroke: bulletproof over any background. paint-order keeps the
+   * fill on top so the stroke sits behind the glyph, not over it. */
+  body.float-mode.float-outline .seg-text,
+  body.float-mode.float-outline .live {
+    -webkit-text-stroke: var(--float-outline-width, 2px) var(--float-outline-color, #000);
+    paint-order: stroke fill;
+  }
+  /* Per-line subtitle pill: a semi-opaque background behind only the text
+   * runs (like captions), cloned across wrapped lines. */
+  body.float-mode.float-bg-per-line .seg-text,
+  body.float-mode.float-bg-per-line .live {
+    display: inline;
+    background: var(--float-bg, rgb(0 0 0 / 0.55));
+    padding: 0.08em 0.34em;
+    border-radius: 0.28em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  /* Panel: a backdrop (optionally blurred) behind the whole float. Wins over
+   * the transparent-everything rule above via higher specificity. */
+  body.float-mode.float-bg-panel .root {
+    background: var(--float-bg, rgb(0 0 0 / 0.55)) !important;
+    backdrop-filter: blur(var(--float-backdrop-blur, 0px));
+    -webkit-backdrop-filter: blur(var(--float-backdrop-blur, 0px));
+    border-radius: 0.5rem;
+  }
+  /* Vertical (Japanese tategaki): glyphs run top-to-bottom, columns advance
+   * right-to-left. Only toggled (by reader-app.js `float-vertical`) for a
+   * monolingual Japanese float, so a single pane is in play. text-orientation
+   * mixed keeps kana/kanji upright while rotating Latin runs naturally; the
+   * scroll axis flips to horizontal (reader-app.js `_scrollToNewest`). <ruby>
+   * furigana renders correctly here, with the reading set beside the column. */
+  body.float-mode.float-vertical .pane-scroll {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 100%;
+  }
+  /* Selectable Japanese typeface: gothic (default --font-ja) or mincho. The
+   * reader-app toggles `float-ja-mincho` from the float config; .seg-text.ja
+   * resolves var(--font-ja), so overriding it here switches the face. Mincho
+   * (serif) reads well in vertical tategaki; it resolves from the operator
+   * machine's system CJK fonts via the fallback chain (no bundled webfont),
+   * falling to serif on a bare Linux box. Kept in lockstep with
+   * _JA_FONT_STACKS.mincho in popout-float-settings.js. */
+  body.float-mode.float-ja-mincho {
+    --font-ja: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho',
+      'Noto Serif CJK JP', 'Songti SC', serif;
+  }
+}
+
+@keyframes reader-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+@keyframes reader-dots {
+  0%   { content: ""; }
+  25%  { content: "."; }
+  50%  { content: ".."; }
+  75%  { content: "..."; }
+}
+
+@keyframes reader-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Desktop (1200px+): bigger text, more padding */
+@media (min-width: 1200px) {
+  .pane-scroll {
+    padding: 1.5rem 2.5rem;
+    gap: 0.75rem;
+  }
+  .seg-text {
+    font-size: calc(clamp(2rem, 2.2vw, 3rem) * var(--text-scale, 1));
+    line-height: 1.45;
+  }
+  .seg-text.ja {
+    font-size: calc(clamp(1.8rem, 2vw, 2.8rem) * var(--text-scale, 1));
+  }
+  .pane-label {
+    padding: 0.35rem 2.5rem;
+    font-size: 0.65rem;
+  }
+}
+
+/* iPad landscape (9.7"-13"): tighter rhythm */
+@media (orientation: landscape) and (min-width: 820px) and (max-width: 1400px) and (max-height: 1100px) {
+  .bar {
+    padding: 0.5rem 1rem;
+    padding-left: calc(1rem + var(--safe-left));
+    padding-right: calc(1rem + var(--safe-right));
+    min-height: 2.25rem;
+  }
+  .bar .title { font-size: 0.8rem; }
+  .bar .lang-label { font-size: 0.75rem; }
+  .bar .dir-btn { font-size: 0.75rem; padding: 0.3rem 0.65rem; }
+  .pane-label {
+    padding: 0.15rem 1.25rem;
+    font-size: 0.55rem;
+  }
+  .pane-scroll {
+    padding: 0.4rem 1.1rem;
+    gap: 0.35rem;
+  }
+  .seg-text {
+    font-size: calc(clamp(1.15rem, 1.9vw, 1.75rem) * var(--text-scale, 1));
+    line-height: 1.3;
+  }
+  .seg-text.ja {
+    font-size: calc(clamp(1.1rem, 1.8vw, 1.65rem) * var(--text-scale, 1));
+  }
+  .waiting { font-size: 1rem; }
+}
+
+/* PiP float / narrow viewports: hide the page title so the
+ * direction + A+ / A- / Float buttons all stay visible in
+ * a roughly 360-px window. */
+@media (max-width: 480px) {
+  .bar .title { display: none; }
+  .bar .lang-label { margin-left: 0; }
+}
+
+/* Phones: stack vertically */
+@media (max-width: 768px) {
+  .split {
+    flex-direction: column;
+  }
+  .pane-a {
+    border-right: none;
+    border-bottom: 2px solid var(--color-border);
+  }
+  .pane-scroll {
+    padding: 0.5rem 0.8rem;
+    gap: 0.4rem;
+  }
+  .pane-a .pane-scroll {
+    padding-left: calc(0.8rem + var(--safe-left));
+  }
+  .pane-b .pane-scroll {
+    padding-right: calc(0.8rem + var(--safe-right));
+  }
+  .seg-text {
+    font-size: calc(clamp(1.1rem, 4.5vw, 1.5rem) * var(--text-scale, 1));
+    line-height: 1.35;
+  }
+  .seg-text.ja {
+    font-size: calc(clamp(1.05rem, 4.2vw, 1.4rem) * var(--text-scale, 1));
+  }
+  .pane-label {
+    font-size: 0.55rem;
+    padding: 0.2rem 0.8rem;
+  }
+  /* Monolingual: drop the border-bottom on phones too. */
+  body.monolingual .pane-a {
+    border-bottom: none;
+  }
+}

@@ -1,0 +1,38 @@
+# scribe-vllm-asr-x86 - stock vLLM + audio extras for Qwen3-ASR, x86_64/sm_86.
+#
+# x86_64 sibling of ./Dockerfile (GB10, aarch64/sm_121). Ports the ASR image
+# to a discrete Ampere card (RTX 3080 Ti, 12 GB) - see
+# recipes/qwen3-asr-vllm-sm86.yaml for the serving knobs this target needs.
+#
+# vllm/vllm-openai does not ship vllm[audio] (soundfile, librosa, av) -
+# Qwen3-ASR's input_audio messages return "Please install vllm[audio]
+# for audio support" without them. This image is a thin layer on top of
+# the upstream image that adds those extras, same pattern as the aarch64
+# Dockerfile.
+#
+# Everything GB10/sm_121-specific is dropped:
+#  - no TORCH_CUDA_ARCH_LIST override. sm_86 (Ampere) is a mainstream
+#    architecture the stock image already targets; the "12.0" forward-arch
+#    flag on the aarch64 image exists only for GB10's sm_121/Blackwell.
+#  - no cuDNN forward-pin. That pin closed a sm_120/sm_121
+#    illegal-memory-access + matmul-correctness bug in the base image's
+#    bundled cuDNN 9.19.0. sm_86 never hit that bug class, so the stock
+#    cuDNN that ships with the base image's torch build stays as-is.
+#  - no vllm[fastsafetensors] extra. fastsafetensors is GB10's ~19x
+#    NVMe-backed model-load speedup; recipes/qwen3-asr-vllm-sm86.yaml keeps
+#    `load_format` at the vLLM default for this target (see that recipe
+#    for the full reasoning), so installing the extra here would be dead
+#    weight on the image.
+#
+# Pin contract: same discipline as the aarch64 image, tag + sha256 digest,
+# never a floating tag - see containers/vllm-asr/README.md, which is the
+# authoritative pin table (a future x86_64 row belongs there once this
+# pin is chosen and validated). BASE_DIGEST below is an unvalidated
+# placeholder: replace it, and the tag in the FROM line, together, then
+# run the bump procedure documented in that README (ASR end-to-end smoke
+# against recipes/qwen3-asr-vllm-sm86.yaml's gpu_memory_utilization).
+ARG BASE_DIGEST=sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM docker.io/vllm/vllm-openai:PLACEHOLDER-x86_64-cu130-ubuntu2404@${BASE_DIGEST}
+
+# vllm[audio] - soundfile/librosa/av for Qwen3-ASR's input_audio messages.
+RUN pip install --no-cache-dir 'vllm[audio]'

@@ -1,0 +1,339 @@
+/* Meeting Scribe - Hardware tab speakerphone card.
+ *
+ * USB-speakerphone integration UI: connected device list, button
+ * mapping table (Phone/Teams/Phone-Mute), read-only "Handled by OS"
+ * rows for Vol+/Vol−/sys-mute, LED state-machine controls, default
+ * meeting-profile fields, and button-feedback editor.
+ *
+ * Plugs into the project's Tailwind v4 build pipeline (same as every
+ * other component partial - see docs/styling.md). Reaches for the
+ * canonical `--color-*` token namespace; the legacy `--bg-soft` /
+ * `--text-primary` aliases this file used to reference don't exist,
+ * so the fallbacks rendered light-on-light against the settings
+ * overlay - that's the "broken styling" complaint.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+#speakerphone-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+#speakerphone-card h5 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+/* Grouping wrapper around each subsection (Connected, Buttons, LEDs,
+ * Profile, Feedback, …). Replaces the run-on stack of h5 + content
+ * blocks that read as "cluttered". */
+.speakerphone-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 8px;
+}
+
+.speakerphone-subsection-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+/* ── Connected-device list ──────────────────────────────────────── */
+
+.speakerphone-devices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerphone-device-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.speakerphone-device-name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.speakerphone-vid-pid {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.speakerphone-device-status {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+.speakerphone-device-status.is-connected {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.speakerphone-empty {
+  padding: var(--space-md);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+}
+
+.speakerphone-empty strong {
+  display: block;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text-primary);
+}
+
+/* ── Button mapping table ───────────────────────────────────────── */
+
+.speakerphone-mapping-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerphone-button-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 1fr 90px;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  transition: background 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.speakerphone-button-row.is-flashing {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+}
+
+.speakerphone-button-label {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.speakerphone-button-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.speakerphone-action-select,
+.speakerphone-pattern-select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.85rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.speakerphone-last-press {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── OS-handled (read-only) ─────────────────────────────────────── */
+
+.speakerphone-os-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerphone-os-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.4rem var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 6px;
+}
+
+.speakerphone-os-row strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.speakerphone-os-behavior {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+
+.speakerphone-os-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-bg-raised);
+  color: var(--color-text-muted);
+}
+
+/* ── LED state table ────────────────────────────────────────────── */
+
+.speakerphone-led-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerphone-led-row {
+  display: grid;
+  grid-template-columns: 180px 110px 1fr;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.speakerphone-led-row strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.speakerphone-led-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Footer actions ─────────────────────────────────────────────── */
+
+.speakerphone-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.speakerphone-status {
+  flex: 1;
+  min-width: 12rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Button feedback override editor ──────────────────────────── */
+
+.speakerphone-feedback-overrides {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerphone-feedback-row {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.speakerphone-feedback-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.speakerphone-feedback-meta strong {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--color-text-primary);
+}
+
+.speakerphone-feedback-help {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.speakerphone-feedback-input {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+}
+
+.speakerphone-feedback-input:focus {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 1px;
+}
+
+.speakerphone-feedback-test {
+  white-space: nowrap;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.speakerphone-feedback-test:hover {
+  background: var(--color-bg-hover);
+}
+
+.speakerphone-feedback-test:active {
+  background: var(--color-bg-raised);
+}
+
+.speakerphone-feedback-test-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}

@@ -1,0 +1,465 @@
+/* Meeting Scribe - editorial chrome (shared across editorial pages).
+   Extracted from _how-it-works.css so that how-it-works.html,
+   benchmarking.html, and hardware-scaling.html can share the same
+   nav-bar, hero, section, stage, bilingual layout, flow/lifecycle
+   diagrams, spec/resource tables, glossary, scroll-reveal, and
+   page footer without duplicating CSS.
+
+   Page-specific content components (the how-it-works transcript
+   mockup, the memory-budget bar, the service topology) remain in
+   _how-it-works.css. Other editorial pages add their own page-
+   specific partials beside this one.
+
+   ── Canonical test viewports ────────────────────────────────────────────
+   Full list with sources lives in `static/TESTING_VIEWPORTS.md`.  Short
+   version - production must look right on these logical viewports.  All
+   media-query breakpoints below are anchored to them; do not retune one
+   without re-checking the others.  These are logical pixels; the page
+   deliberately relies on the browser's width-media-query abstraction
+   so DPR (2x on iPad, 3x on iPhone Pro Max) is handled transparently.
+
+     • Desktop                             1440 × 900   · 1x DPR
+     • iPad Pro 11" M4 (landscape)         1194 × 834   · 2x DPR
+     • iPad Pro 9.7" 2016 (landscape)      1024 × 768   · 2x DPR
+     • iPad Pro (portrait, generic)         834 × 1194  · 2x DPR
+     • iPhone 17 Pro Max (portrait)         440 × 956   · 3x DPR
+
+   The 440 px width sits between the 480 px "small phone" and 768 px
+   "tablet portrait" breakpoints, so it gets its own min-width block
+   to avoid tablet-tier styles bleeding onto the largest phone.
+
+   iOS safe-area: the HTML uses <meta name="viewport" content="...
+   viewport-fit=cover"> so env(safe-area-inset-bottom) picks up the
+   home-indicator gap.  The .page container + footer both apply the
+   inset as padding-bottom so content never hides behind the browser
+   chrome.  If you add a new page-level container, remember to add
+   the same inset padding.
+
+   System-fonts-only constraint: served from a hotspot with no
+   internet access.  All font stacks list a distinctive primary (DM
+   Sans / Noto Sans JP / JetBrains Mono) and *must* fall back through
+   real OS-installed faces.  Do not add @font-face rules. */
+
+/* Shared design tokens (color, typography, spacing, motion) come
+   from ``tokens.css`` - every editorial page links it before this
+   file. The two extra spacing steps below are unique to editorial
+   layouts (hero, glossary). */
+:root {
+  --space-2xl: 2.5rem;
+  --space-3xl: 3.5rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+/* Inline code - normalises across browsers so <code> in prose reads
+   as typography, not as a browser default.  Scoped to class-less
+   <code> tags so the topology's <code class="topo-service-model">,
+   nav, wire-block etc. keep their own stylings. */
+.page code:not([class]) {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 1px 5px;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 3px;
+  color: var(--color-text-accent);
+  white-space: nowrap;
+}
+
+/* ═══════════ GRAIN OVERLAY ═══════════ */
+
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.025;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+}
+
+/* ═══════════ NAV BAR ═══════════ */
+
+.nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-xl);
+  background: rgba(248, 247, 244, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border-dim);
+  height: 52px;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  text-decoration: none;
+  color: var(--color-text-primary);
+}
+
+.nav-logo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-accent);
+}
+
+.nav-logo-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  /* Cross-page nav links + lang-toggle + GitHub button: at narrow
+     widths the row would overflow off-screen, so allow it to wrap
+     gracefully onto a second row instead of clipping. */
+  flex-wrap: wrap;
+  row-gap: 6px;
+  justify-content: flex-end;
+}
+
+.lang-toggle {
+  display: flex;
+  border: 1px solid var(--color-border-dim);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.lang-btn {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.lang-btn + .lang-btn {
+  border-left: 1px solid var(--color-border-dim);
+}
+
+.lang-btn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-raised);
+}
+
+.lang-btn.active {
+  color: var(--color-text-primary);
+  background: var(--color-bg-raised);
+  font-weight: 600;
+}
+
+/* ═══════════ BILINGUAL LAYOUT ═══════════ */
+
+.lang-ja {
+  font-family: var(--font-ja);
+}
+
+/* Side-by-side wrapper for bilingual content */
+.bi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-xl);
+  align-items: start;
+  margin-bottom: var(--space-sm);
+}
+
+.bi > .lang-en { grid-column: 1; }
+.bi > .lang-ja { grid-column: 2; }
+
+/* Remove default margin from elements inside .bi since the grid handles spacing */
+.bi > p,
+.bi > h2,
+.bi > span {
+  margin: 0;
+}
+
+/* Single-language modes */
+body[data-lang="en"] .lang-ja { display: none; }
+body[data-lang="ja"] .lang-en { display: none; }
+body[data-lang="en"] .bi,
+body[data-lang="ja"] .bi {
+  grid-template-columns: 1fr;
+}
+body[data-lang="en"] .bi > .lang-en,
+body[data-lang="ja"] .bi > .lang-ja {
+  grid-column: 1;
+}
+
+/* Inline bilingual (for short items like titles, labels) */
+.bi-inline {
+  display: flex;
+  gap: var(--space-md);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+body[data-lang="en"] .bi-inline > .lang-ja,
+body[data-lang="ja"] .bi-inline > .lang-en {
+  display: none;
+}
+
+/* JA column styling in both mode - subtle left border for visual separation */
+.bi > .lang-ja {
+  color: var(--color-text-secondary);
+  border-left: 2px solid var(--color-border-dim);
+  padding-left: var(--space-md);
+}
+
+body[data-lang="ja"] .bi > .lang-ja {
+  color: var(--color-text-primary);
+  border-left: none;
+  padding-left: 0;
+}
+
+/* Ensure consecutive .bi grids maintain consistent column widths */
+.stage-body > .bi + .bi {
+  margin-top: var(--space-sm);
+}
+
+/* Hero bilingual - center-align the side-by-side */
+.hero .bi {
+  text-align: center;
+  justify-items: center;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hero .bi > .lang-ja {
+  border-left: none;
+  padding-left: 0;
+  border-top: 1px solid var(--color-border-dim);
+  padding-top: var(--space-sm);
+}
+
+body[data-lang="ja"] .hero .bi > .lang-ja {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Callout bilingual - side-by-side within the callout box */
+.callout .bi {
+  margin-bottom: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-lg);
+}
+
+body[data-lang="en"] .callout .bi,
+body[data-lang="ja"] .callout .bi {
+  grid-template-columns: 1fr;
+}
+
+/* Bilingual stacks to single column on phones only */
+@media (max-width: 640px) {
+  .bi {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+  .bi > .lang-en,
+  .bi > .lang-ja {
+    grid-column: 1;
+  }
+  .bi > .lang-ja {
+    border-left: none;
+    padding-left: 0;
+  }
+  .hero .bi > .lang-ja {
+    border-top: none;
+  }
+  .callout .bi {
+    grid-template-columns: 1fr;
+  }
+  .resource-note .bi {
+    grid-template-columns: 1fr;
+  }
+  .stage-body {
+    grid-template-columns: 1fr;
+  }
+  .stage-body > .bi {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nav-link {
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-dim);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.nav-link:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.nav-link[aria-current="page"] {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-accent);
+  background: var(--color-bg-surface);
+  font-weight: 600;
+}
+
+/* Appliance-only surfaces - hidden on the GitHub Pages mirror.
+   An inline <head> snippet on every editorial page (and the demo
+   page) sets ``html[data-host]`` to ``pages`` or ``appliance`` based
+   on ``location.hostname`` before <body> parses, so this rule applies
+   on first paint - no FOUC flash of the demo nav-link on Pages. The
+   demo isn't published to Pages (interactive, no backend there), so
+   showing the link would just lead to a 404. */
+html[data-host="pages"] [data-appliance-only] { display: none; }
+
+/* ═══════════ PAGE CONTAINER ═══════════ */
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  /* Left/right + iOS safe-area insets; bottom inset joins the
+     existing space-xl so content doesn't hide behind the iPhone
+     home indicator / browser tab bar.  The top is handled by the
+     nav-bar (which is fixed-positioned), so no top inset needed. */
+  padding:
+    0
+    max(var(--space-xl), env(safe-area-inset-right))
+    calc(var(--space-xl) + env(safe-area-inset-bottom))
+    max(var(--space-xl), env(safe-area-inset-left));
+}
+
+/* ═══════════ HERO ═══════════ */
+
+.hero {
+  min-height: min(50vh, 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-top: 72px;
+  padding-bottom: var(--space-xl);
+  position: relative;
+}
+
+.hero-pulse {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-md);
+}
+
+.hero-pulse-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-text-accent);
+  box-shadow: 0 0 20px rgba(139, 105, 20, 0.25);
+  z-index: 2;
+}
+
+.hero-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-text-accent);
+  animation: hero-pulse 3s var(--ease-out) infinite;
+}
+
+.hero-pulse-ring:nth-child(2) { animation-delay: 1s; }
+.hero-pulse-ring:nth-child(3) { animation-delay: 2s; }
+
+@keyframes hero-pulse {
+  0%   { transform: scale(0.4); opacity: 0.6; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+
+.hero-title {
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin-bottom: var(--space-md);
+}
+
+.hero-title-jp {
+  display: block;
+  font-family: var(--font-ja);
+  font-weight: 300;
+  font-size: 0.42em;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-top: var(--space-sm);
+}
+
+.hero-subtitle {
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  color: var(--color-text-secondary);
+  max-width: 620px;
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.hero-scroll {
+  display: none;
+}
+
+/* ═══════════ SECTION LAYOUT ═══════════ */
+
+.section {
+  padding: var(--space-xl) 0;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+  margin-bottom: var(--space-sm);
+}
+
+.section-title {
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.section-desc {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+

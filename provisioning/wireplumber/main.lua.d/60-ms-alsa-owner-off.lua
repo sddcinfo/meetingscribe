@@ -1,0 +1,15 @@
+-- Single-owner ALSA audio (system default: OFF for everyone).
+--
+-- Same rationale as the bluez owner-off drop-in: the meeting-scribe operator
+-- must be the only WirePlumber that claims the USB speakerphone (SP325)
+-- capture + playback, so the gdm greeter and any dev login cannot grab the
+-- card out from under the headless operator (the identical device-claim race
+-- that broke the glasses, applied to the USB mic). Disable the alsa monitor
+-- for everyone here; the operator re-enables it for itself in ~/.config
+-- (99-ms-alsa-owner-on.lua).
+--
+-- WP 0.4 gates the monitor on this flag: 30-alsa-monitor.lua defers the
+-- check into alsa_monitor.enable(), run after every fragment loads, so the
+-- last assignment wins. Loads after 50-alsa-config.lua (which enables it)
+-- and before the operator's 99- override.
+alsa_monitor.enabled = false

@@ -1,0 +1,261 @@
+/* Meeting Scribe - network-daemon admin shell (compiled to dist/net-daemon-admin.css).
+ *
+ * Tailwind v4 entry for the ``meeting-scribe-net.service`` admin
+ * surface on ``https://<ap-or-lan>:4443/``. The daemon serves the
+ * SAME ``admin-wan-card.js`` from the main app's static tree, so this
+ * CSS pulls the same wan-card + tokens + base styles, and adds the
+ * standalone page chrome (sticky topbar + content well) that the main
+ * admin SPA's frame normally provides.
+ */
+
+@import "./lib/base.css";
+@import "./components/_state.css";
+@import "./components/_buttons.css";
+@import "./components/_form-controls.css";
+@import "./components/_wan-card.css";
+@import "./components/_wan-portal-card.css";
+@import "./components/_provision-card.css";
+
+@source "../../net-daemon-shell.html";
+@source "../../js/admin-wan-card.js";
+@source "../../js/admin-provision-card.js";
+@source "../../js/system-status-card.js";
+
+/* ── System-status card ──────────────────────────────────────
+ *
+ * Per-backend readiness rows for the main meeting-scribe service,
+ * driven by system-status-card.js. Reuses .settings-section card
+ * chrome + .nd-status-pill; only the row layout is bespoke.
+ */
+.system-card .system-backends {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.system-card .system-backend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.system-card .system-backend-name {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.system-card .system-warp-banner {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-danger-bg, rgba(220, 38, 38, 0.12));
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
+/* ── Standalone shell layout ─────────────────────────────────
+ *
+ * Mirrors the main admin surface: sticky 56px topbar + scrollable
+ * content well. The wan-card markup uses ``.settings-section.wan-card``
+ * whose WAN-specific styles come from _wan-card.css above; the card
+ * chrome (surface bg, border, padding) is defined here so the
+ * standalone page looks like an admin card, not raw content.
+ */
+
+body.nd-page {
+  min-height: 100vh;
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar: 56 px - matches the main admin surface height */
+.nd-topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 0 var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
+}
+
+.nd-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nd-topbar-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.nd-topbar-badge {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-raised);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nd-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.nd-app-link {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nd-app-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+/* Status pill - main app reachability indicator */
+.nd-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-dim);
+  background: var(--color-bg-raised);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+.nd-status-pill::before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-border);
+  flex-shrink: 0;
+  transition: background 0.25s;
+}
+.nd-status-pill[data-state="ok"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-success) 10%, transparent);
+  color: color-mix(in srgb, var(--color-success) 80%, var(--color-text-primary));
+}
+.nd-status-pill[data-state="ok"]::before { background: var(--color-success); }
+.nd-status-pill[data-state="warn"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  color: color-mix(in srgb, var(--color-warning) 80%, var(--color-text-primary));
+}
+.nd-status-pill[data-state="warn"]::before { background: var(--color-warning); }
+
+/* Content well */
+.nd-main {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md) var(--space-xl);
+}
+
+/* WAN card card chrome - surface + border-radius when used standalone */
+.nd-main .settings-section {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.nd-main .settings-section h4 {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-sm) 0;
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-border-dim);
+}
+
+/* Footer */
+.nd-footer {
+  padding: var(--space-sm) var(--space-md);
+  text-align: center;
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border-dim);
+}
+.nd-footer a { color: inherit; }
+
+/* ── Narrow / portrait phones (e.g. iPhone Pro Max ≈ 440px) ──
+ *
+ * The 56px topbar packs brand name + badge + status pill + "Open main
+ * app" link, all non-shrinking - their natural width (~500px) overflows
+ * a ~440px portrait viewport and forces a horizontal scrollbar. Below
+ * 30rem: let the brand truncate, drop the redundant "Network" badge (the
+ * page title already says it), keep the status pill + app link, and tuck
+ * in the content-well padding so cards use the full width. The WAN /
+ * provision cards are already mobile-first (stacked < 56ch), so only the
+ * page chrome needs the narrow treatment. */
+@media (max-width: 30rem) {
+  body.nd-page { overflow-x: hidden; }
+
+  .nd-topbar {
+    gap: var(--space-sm);
+    padding: 0 var(--space-sm);
+  }
+  .nd-topbar-brand {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .nd-topbar-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Page title already reads "Network" - the badge is redundant here. */
+  .nd-topbar-badge {
+    display: none;
+  }
+  .nd-topbar-right {
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+  .nd-app-link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-main {
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+  }
+  .nd-main .settings-section {
+    padding: var(--space-md);
+  }
+}

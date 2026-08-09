@@ -1,0 +1,34 @@
+[Unit]
+Description=Meeting Scribe remote desktop - physical seat0 auth helper (cookie publisher)
+Documentation=https://github.com/sddcinfo/meeting-scribe
+# The active seat0 X display only exists once graphical.target is up.
+After=graphical.target
+Wants=graphical.target
+
+[Service]
+Type=simple
+# This is the ONLY privileged part of physical mode. It resolves the active
+# seat0 display and copies the live Xorg cookie into an ms-remote-readable
+# runtime file so the WebRTC/GStreamer/XTEST stream daemon can stay unprivileged.
+User=root
+Group=root
+# Owns /run/ms-remote-physical (0755) where it publishes {display,Xauthority};
+# systemd keeps it writable even under ProtectSystem=strict.
+RuntimeDirectory=ms-remote-physical
+RuntimeDirectoryMode=0755
+ExecStart=/usr/local/bin/meeting-scribe-remote-physical-auth
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+# Must read the host X11 socket, gdm/user cookies, and walk /proc, so it keeps
+# NO PrivateTmp and NO ProtectProc/ProcSubset. Root reads the cookies by DAC
+# bypass; the rest of the filesystem stays read-only.
+ProtectHome=read-only
+ProtectSystem=strict
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=graphical.target

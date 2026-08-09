@@ -1,0 +1,49 @@
+[Unit]
+Description=Meeting Scribe remote desktop - WebRTC source daemon
+Documentation=https://github.com/sddcinfo/meeting-scribe
+# The X session is authoritative: require it, order after it, and cycle
+# with it (BindsTo + PartOf) so the capture never outlives the display.
+After=meeting-scribe-remote-x.service
+Requires=meeting-scribe-remote-x.service
+BindsTo=meeting-scribe-remote-x.service
+PartOf=meeting-scribe-remote-x.service
+# Share the X session's private /tmp so the X11 socket is reachable.
+JoinsNamespaceOf=meeting-scribe-remote-x.service
+
+[Service]
+Type=simple
+User=ms-remote
+Group=ms-remote
+SupplementaryGroups=video render
+Environment=HOME=/var/lib/ms-remote
+Environment=XDG_RUNTIME_DIR=/run/meeting-scribe-remote
+Environment=DISPLAY=:99
+Environment=XAUTHORITY=/run/meeting-scribe-remote/Xauthority
+# Force a fresh GStreamer plugin scan each start (never trust a stale
+# cached registry that may have omitted the NVENC nvcodec plugin) and
+# probe plugins in-process rather than via the forked gst-plugin-scanner,
+# which is the reliable combination for NVENC under a hardened headless unit.
+Environment=GST_REGISTRY_UPDATE=yes
+Environment=GST_REGISTRY_FORK=no
+# Least-privilege source credential: root reads the secret and exposes it
+# only to this unit's $CREDENTIALS_DIRECTORY. It authorizes registering as
+# the loopback desktop source and nothing else (never a cookie/admin).
+LoadCredential=screen-source:/etc/meeting-scribe/screen-source.key
+# Real readiness gate: block until the X display answers (belt-and-braces
+# on top of After=, which only orders unit *start*, not display-ready).
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 40); do DISPLAY=:99 XAUTHORITY=/run/meeting-scribe-remote/Xauthority xdpyinfo >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1'
+ExecStart=/usr/local/bin/meeting-scribe-remote-stream
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+# Must match the X unit so JoinsNamespaceOf shares the same /tmp.
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

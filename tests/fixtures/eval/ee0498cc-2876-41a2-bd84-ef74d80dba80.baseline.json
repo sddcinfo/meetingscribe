@@ -1,0 +1,110 @@
+{
+  "meeting_id": "ee0498cc-2876-41a2-bd84-ef74d80dba80",
+  "tag": "baseline-production",
+  "frozen_snapshot": "2026-05-22T03-04-22__baseline-production",
+  "scored_at_utc": "2026-05-22T03:46:13Z",
+  "journal_sha256": "5c3d2e5966d1e2820833c1dd9c469d9baf6a0142920ce619f9634db479bb24eb",
+  "segments": 83,
+  "judges_used": [
+    "qwen-local"
+  ],
+  "rubric_means": {
+    "faithfulness": 7.0602409638554215,
+    "fluency": 8.771084337349398,
+    "terminology": 9.168674698795181,
+    "usability": 7.228915662650603,
+    "overall": 8.057228915662652
+  },
+  "cometkiwi_status": "skipped (bench extras not installed)",
+  "cometkiwi_mean": 0.0,
+  "bottom_decile_segments": [
+    {
+      "segment_id": "2f279348-a18b-4c32-8ec4-d39a9aa30146",
+      "mean": 3.0,
+      "scores": {
+        "faithfulness": 2.0,
+        "fluency": 3.0,
+        "terminology": 5.0,
+        "usability": 2.0
+      },
+      "notes": "The source text is severely garbled ASR output ('technology's sharp-edged part is'), and the translation literally renders this nonsense into unnatural Japanese without capturing any discernible business meaning from the surrounding context."
+    },
+    {
+      "segment_id": "306fdfd8-80c9-4f41-94fa-93e803c61606",
+      "mean": 3.25,
+      "scores": {
+        "faithfulness": 3.0,
+        "fluency": 6.0,
+        "terminology": 2.0,
+        "usability": 2.0
+      },
+      "notes": "The source 'タロップ' is likely a severe ASR error for '話せる' (talk) or '合意できる' (agree), but the candidate translates it as 'contribute', which is a hallucination not supported by the phonetic source or the immediate context of discussing reporting to management."
+    },
+    {
+      "segment_id": "84068159-b32c-49d5-95b8-e9d80bfed803",
+      "mean": 3.25,
+      "scores": {
+        "faithfulness": 2.0,
+        "fluency": 4.0,
+        "terminology": 5.0,
+        "usability": 2.0
+      },
+      "notes": "The source text is severely garbled ASR output with no clear semantic structure, making accurate translation impossible; the candidate provides a coherent but likely hallucinated interpretation of the noise."
+    },
+    {
+      "segment_id": "50f90196-46d8-4a52-8362-09a11220c32c",
+      "mean": 3.5,
+      "scores": {
+        "faithfulness": 2.0,
+        "fluency": 8.0,
+        "terminology": 2.0,
+        "usability": 2.0
+      },
+      "notes": "The translation hallucinates 'meat-related aspects' for '肉周り' (likely a typo for '目周り' meaning 'around the eyes' or 'focus areas', or '肉' as in 'flesh/body' in a metaphorical sense, but definitely not literal meat in a business context) and misinterprets 'もとまったり' (likely 'もたもた' meaning to dawdle/hesitate) as 'take a more relaxed approach', resulting in a nonsensical business statement."
+    },
+    {
+      "segment_id": "008dad61-fa71-4d6d-86e7-7c0e7395da19",
+      "mean": 4.0,
+      "scores": {
+        "faithfulness": 4.0,
+        "fluency": 3.0,
+        "terminology": 6.0,
+        "usability": 3.0
+      },
+      "notes": "The translation misinterprets the Japanese particle '越し' (through/via) as a passive state rather than a method of contact, and the phrase 'has May 21st' is semantically nonsensical in this context, likely failing to capture the intended meaning of a deadline or event date."
+    },
+    {
+      "segment_id": "b2c1aaec-5d96-4fce-8fcc-e94beebd0fb3",
+      "mean": 4.25,
+      "scores": {
+        "faithfulness": 4.0,
+        "fluency": 9.0,
+        "terminology": 2.0,
+        "usability": 2.0
+      },
+      "notes": "The translation incorrectly interprets 'nobirete' (likely a typo for 'nourish' or 'nurture' in Japanese business slang, or potentially 'nobiru' meaning to grow/expand) as 'nurture', but misses the critical context of 'nomination' mentioned in the following sentence, suggesting 'nobirete' might be a misheard 'nominate' or related to growth metrics; however, 'nurture' is a plausible interpretation of the garbled source, but the connection to the next sentence about 'nomination' is lost."
+    },
+    {
+      "segment_id": "5741bb08-6366-427a-ba80-57b2df4f7923",
+      "mean": 4.75,
+      "scores": {
+        "faithfulness": 3.0,
+        "fluency": 4.0,
+        "terminology": 10.0,
+        "usability": 2.0
+      },
+      "notes": "The source is highly fragmented and ambiguous ('なんでちょっとまあお互い' is unclear), and the translation 'Well, let's both...' is an incomplete guess that fails to capture any discernible meaning from the garbled input."
+    },
+    {
+      "segment_id": "89d2c68b-ec82-4f58-ac94-55db50aa5b5a",
+      "mean": 5.5,
+      "scores": {
+        "faithfulness": 3.0,
+        "fluency": 8.0,
+        "terminology": 8.0,
+        "usability": 3.0
+      },
+      "notes": "The translation misinterprets the Japanese particle 'ni irete' (include in) as 'considering', completely missing the instruction to invite the tech team to the meeting."
+    }
+  ]
+}

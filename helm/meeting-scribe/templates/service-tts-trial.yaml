@@ -1,0 +1,22 @@
+{{- if .Values.ttsTrial.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-tts-trial
+  labels:
+    app.kubernetes.io/name: meeting-scribe
+    app.kubernetes.io/component: tts-trial
+spec:
+  type: ClusterIP
+  {{- with .Values.ttsTrial.clusterIP }}
+  clusterIP: {{ . }}
+  {{- end }}
+  ports:
+    - port: {{ .Values.ttsTrial.port }}
+      targetPort: {{ .Values.ttsTrial.port }}
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: meeting-scribe
+    app.kubernetes.io/component: tts-trial
+{{- end }}

@@ -1,0 +1,44 @@
+[Unit]
+# HDMI hot-plug reactor: oneshot triggered by udev whenever any DRM
+# connector state changes (cable in/out, monitor on/off). Scans every
+# card0 connector status in sysfs (HDMI-A-1, or DP-1 on a USB-C DP-alt
+# adapter) and starts or stops the meeting-scribe-kiosk.service so the
+# screen lights up automatically when a display is connected.
+#
+# Idempotent: re-running with the same connector state is a no-op.
+#
+# Wired by 85-meeting-scribe-hdmi-hotplug.rules.
+Description=Meeting Scribe HDMI hot-plug reactor (oneshot)
+After=meeting-scribe-kiosk.service
+
+[Service]
+Type=oneshot
+# Read the HDMI connector status. The status file exists on every
+# kernel with nvidia-drm modeset enabled; if it's missing, bail out
+# silently (e.g. on a non-GB10 platform where this unit was copied
+# accidentally).
+#
+# Settings file is read for the persisted hdmi_enabled flag so an
+# operator who turned the kiosk off via the admin UI doesn't get it
+# re-started on every cable wiggle.
+ExecStart=/bin/sh -c '\
+  ls /sys/class/drm/card0-*/status >/dev/null 2>&1 || exit 0; \
+  for s in /sys/class/drm/card0-*/status; do echo detect > "$s" 2>/dev/null || true; done; \
+  connected=no; \
+  for _ in 1 2 3 4 5; do \
+    for s in /sys/class/drm/card0-*/status; do \
+      [ "$(cat "$s" 2>/dev/null)" = "connected" ] && connected=yes && break; \
+    done; \
+    [ "$connected" = "yes" ] && break; \
+    sleep 0.5; \
+  done; \
+  enabled=$(/usr/bin/jq -r ".hdmi_enabled // false" \
+    /home/__SCRIBE_USER__/.config/meeting-scribe/settings.json 2>/dev/null || echo false); \
+  if [ "$connected" = "yes" ] && [ "$enabled" = "true" ]; then \
+    /bin/systemctl start meeting-scribe-kiosk.service; \
+  else \
+    /bin/systemctl stop meeting-scribe-kiosk.service; \
+  fi'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,51 @@
+[Unit]
+# Boot-time reconcile of the autosre 35B translation vLLM (autosre-vllm-local).
+#
+# The 35B suffers the same reboot stale-sandbox / cold-GPU crash loop as the
+# meeting-scribe backends, and autosre has no boot-heal of its own. This runs
+# the same scoped WATCH loop for the autosre scope only, deleting the wedged 35B
+# and re-checking until it is Ready (it kept needing a second delete in a live
+# reboot test, which the watch loop handles).
+#
+# Ordering: after k3s, but DELIBERATELY NOT Before=meeting-scribe. The 35B takes
+# ~3 min to warm and is used after a meeting starts, so it must heal in parallel
+# and never delay the meeting-scribe front-end. If the 35B is absent or scaled
+# to 0 (a non-local mode), the command is an immediate no-op. Never touches the
+# meeting-scribe backends (that is the trio unit's scope).
+Description=Meeting Scribe boot pod reconcile (autosre 35B translation vLLM)
+Documentation=https://github.com/sddcinfo/meeting-scribe
+After=k3s.service
+Wants=k3s.service
+# Bounded retry: exit 1 means "could not even read the cluster within --api-wait"
+# (apiserver still settling). Retry so an apiserver that becomes readable shortly
+# after boot still gets healed; three attempts across 30 min, then the unit fails
+# loudly in `systemctl --failed`. Nothing orders after it, so a failure is inert.
+StartLimitIntervalSec=1800
+StartLimitBurst=3
+
+[Service]
+# exec, not oneshot: keeps the bounded --watch heal off the boot path so it never
+# delays multi-user.target / graphical.target / the /desktop units (see the trio
+# unit for the full reasoning).
+Type=exec
+User=@SERVICE_USER@
+# --api-wait is explicit so a CLI default change cannot silently alter this unit.
+# --min-age-pending 900: a stagger initContainer in the autosre chart keeps a
+# HEALTHY 35B in phase Pending for up to ~600s at cold boot while it waits for
+# ASR, so the default 300s pending grace would delete it mid-stagger and churn
+# it. Grace compares pod age (not unit runtime), and a genuinely wedged pre-reboot
+# Pending pod is far older than 900s at boot, so it is still deleted on the first
+# pass.
+ExecStart=/usr/local/bin/meeting-scribe k3s pod-reconcile-boot --apply --scope autosre --api-wait 180 --min-age-pending 900 --watch 900 --interval 20
+# No TimeoutStartSec: meaningless for Type=exec, and the old 960 SIGTERMed the
+# heal mid-flight in the stale oneshot render. The CLI's internal _PASS_SLACK_S
+# deadline is the working bound now.
+Restart=on-failure
+RestartSec=60
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=meeting-scribe-pod-reconcile-autosre
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,409 @@
+/* Meeting Scribe - voice-clone demo components (paper palette).
+ *
+ * Imported by static/css/src/voice-clone.css after _editorial.css,
+ * which supplies the page chrome, hero, section, stage-card,
+ * pipeline-node, and bilingual primitives. This file adds only the
+ * demo-specific interactive controls: the recording UI, the
+ * pipeline-strip + done/estimated states, the result panel, and the
+ * "Also speak in…" tile grid.
+ *
+ * Every colour token comes from the unified @theme in lib/tokens.css.
+ * No raw hex/px outside that file.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+@layer components {
+  /* ── Layout: stack stage-cards vertically inside .page ────────── */
+  .voice-clone-flow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .voice-clone-flow .stage-card {
+    /* Editorial stage-cards are typically display blocks set up for
+       grid stage-body content. The demo wants a simpler vertical
+       flow inside each card. */
+    display: block;
+    padding: var(--space-lg) var(--space-xl);
+  }
+
+  .voice-clone-flow .stage-body {
+    /* Override editorial's 2-col grid - demo controls flow vertically. */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  /* ── Prompt sentence - a quoted, italic block with a left accent ── */
+  .prompt-sentence {
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-border-dim);
+    border-left: 3px solid var(--color-text-accent);
+    border-radius: 4px;
+    padding: var(--space-md) var(--space-lg);
+    color: var(--color-text-primary);
+    font-style: italic;
+    line-height: 1.65;
+  }
+  .prompt-sentence .prompt-hint {
+    display: block;
+    margin-top: var(--space-xs);
+    font-style: normal;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Recording - canvas + button ─────────────────────────────── */
+  .record-area {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-md);
+  }
+  .record-wave {
+    display: block;
+    width: 100%;
+    height: 96px;
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-border-dim);
+    border-radius: 6px;
+  }
+  .record-status {
+    min-height: 1.4em;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    letter-spacing: 0.02em;
+  }
+  .record-status.active { color: var(--color-recording); }
+  .record-status.done   { color: var(--color-success); }
+
+  .btn-record {
+    width: 100%;
+    padding: 14px 22px;
+    background: var(--color-recording);
+    color: #fff;
+    border: 1px solid var(--color-recording);
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .btn-record:hover:not(:disabled) { opacity: 0.92; }
+  .btn-record:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-record.recording {
+    animation: voice-clone-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes voice-clone-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-recording) 35%, transparent); }
+    50%      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-recording) 0%, transparent); }
+  }
+
+  /* ── Text input + language picker ───────────────────────────── */
+  .text-input {
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 12px;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--color-text-primary);
+    resize: vertical;
+    transition: border-color var(--duration-fast) var(--ease-out);
+  }
+  .text-input:focus {
+    outline: none;
+    border-color: var(--color-text-accent);
+  }
+  .text-input::placeholder { color: var(--color-text-muted); }
+
+  .lang-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+  }
+  .lang-row label {
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+  .lang-select {
+    flex: 1;
+    padding: 8px 12px;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+  .lang-select:focus {
+    outline: none;
+    border-color: var(--color-text-accent);
+  }
+
+  /* ── Pipeline strip (ASR · Translate · TTS) ─────────────────── */
+  .pipeline-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) 0;
+    flex-wrap: wrap;
+  }
+  .pipeline-strip .pipeline-node {
+    width: 44px;
+    height: 44px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    position: relative;
+  }
+  .pipeline-strip .pipeline-node.active {
+    color: var(--node-color, var(--color-text-accent));
+  }
+  /* "Estimated" marker on each pill until the response settles them.
+     A small unfilled dot sits at the top-right corner; it becomes a
+     solid checkmark colour when the pill flips to .done. */
+  .pipeline-strip .pipeline-node::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-text-muted);
+    background: var(--color-bg-deep);
+    opacity: 0;
+    transition: opacity 200ms var(--ease-out),
+                background-color 200ms var(--ease-out),
+                border-color 200ms var(--ease-out);
+  }
+  .pipeline-strip .pipeline-node.active::after,
+  .pipeline-strip .pipeline-node.done::after {
+    opacity: 1;
+    border-color: var(--node-color, var(--color-text-accent));
+  }
+  .pipeline-strip .pipeline-node.done::after {
+    background: var(--node-color, var(--color-text-accent));
+  }
+  .pipeline-strip .pipeline-node.done {
+    color: var(--node-color, var(--color-text-accent));
+    border-color: color-mix(in srgb, var(--node-color, var(--color-text-accent)) 60%, var(--color-border-dim));
+  }
+  .pipeline-strip-arrow {
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+
+  /* ── Primary action button + ghost variant ──────────────────── */
+  .btn-primary {
+    width: 100%;
+    padding: 14px 22px;
+    background: var(--color-text-accent);
+    color: #fff;
+    border: 1px solid var(--color-text-accent);
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.92; }
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-ghost {
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    font-family: var(--font-ui);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-out);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--color-text-secondary);
+    color: var(--color-text-primary);
+  }
+  .btn-ghost:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .status-bar {
+    min-height: 1.5em;
+    padding: var(--space-xs) 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    letter-spacing: 0.02em;
+  }
+  .status-bar.error      { color: var(--color-recording); }
+  .status-bar.processing { color: var(--color-text-accent); }
+
+  /* ── Result panel ───────────────────────────────────────────── */
+  .result-card {
+    display: none;
+  }
+  .result-card.visible {
+    display: block;
+  }
+  .result-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--space-sm) 0;
+    border-bottom: 1px solid var(--color-border-dim);
+  }
+  .result-row:last-of-type { border-bottom: none; }
+  .result-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .result-text {
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--color-text-primary);
+  }
+  .result-text.translated { color: var(--color-text-accent); }
+  .play-btn-row {
+    display: flex;
+    gap: var(--space-sm);
+    padding-top: var(--space-md);
+    flex-wrap: wrap;
+  }
+
+  /* ── Multi-target language tiles ────────────────────────────── */
+  .target-tiles-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-sm);
+    gap: var(--space-md);
+    flex-wrap: wrap;
+  }
+  .target-tiles-title {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .target-tiles-hint {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+  }
+  .target-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--space-sm);
+  }
+  .target-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-dim);
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-ui);
+    color: var(--color-text-primary);
+    transition: border-color var(--duration-fast) var(--ease-out),
+                transform var(--duration-fast) var(--ease-out),
+                box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .target-tile:hover {
+    border-color: var(--color-text-accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--color-text-accent) 12%, transparent);
+  }
+  .target-tile-native {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .target-tile-code {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .target-tile.loading {
+    border-color: var(--color-text-accent);
+    background: color-mix(in srgb, var(--color-text-accent) 6%, var(--color-bg-surface));
+  }
+  .target-tile.loading .target-tile-code::after {
+    content: " · loading…";
+    color: var(--color-text-accent);
+  }
+  .target-tile.ready {
+    border-color: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 6%, var(--color-bg-surface));
+  }
+  .target-tile.ready .target-tile-code::after {
+    content: " · play ▶";
+    color: var(--color-success);
+  }
+  .target-tile.error {
+    border-color: var(--color-recording);
+    background: color-mix(in srgb, var(--color-recording) 6%, var(--color-bg-surface));
+  }
+  .target-tile.error .target-tile-code::after {
+    content: " · retry";
+    color: var(--color-recording);
+  }
+  .target-tile.active {
+    border-color: var(--color-text-accent);
+    background: color-mix(in srgb, var(--color-text-accent) 10%, var(--color-bg-surface));
+  }
+
+  /* Phone width: pipeline strip wraps more aggressively, tiles stack
+     to 2-up. Same breakpoint the editorial pages use (640 px). */
+  @media (max-width: 640px) {
+    .voice-clone-flow .stage-card {
+      padding: var(--space-md) var(--space-lg);
+    }
+    .target-tiles {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+  }
+}

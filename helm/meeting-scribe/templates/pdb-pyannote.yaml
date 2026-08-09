@@ -1,0 +1,13 @@
+{{- if and .Values.pyannote.enabled .Values.pdb.pyannote.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "meeting-scribe.pyannote.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.pyannote.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.pyannote.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.pyannote.selectorLabels" . | nindent 6 }}
+{{- end }}

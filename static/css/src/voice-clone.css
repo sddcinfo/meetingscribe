@@ -1,0 +1,20 @@
+/* Meeting Scribe - voice-clone demo entry (compiled to dist/voice-clone.css).
+ *
+ * Linked by static/demo/voice-clone.html - interactive demo that
+ * records mic input, transcribes, translates, and plays back in a
+ * cloned voice. Independent of any meeting.
+ *
+ * The page wears the same editorial chrome as how-it-works.html /
+ * benchmarking.html / hardware-scaling.html (nav-bar, grain overlay,
+ * bilingual layout, hero pulse-rings, paper palette, page-footer)
+ * so the demo visually belongs to the same publication as the docs.
+ */
+
+@import "./lib/base.css";
+@import "./components/_buttons.css";
+@import "./components/_form-controls.css";
+@import "./components/_editorial.css";
+@import "./components/_voice-clone.css";
+
+@source "../../demo/voice-clone.html";
+@source "../../js/voice-clone.js";

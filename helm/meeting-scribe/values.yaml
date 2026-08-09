@@ -1,0 +1,193 @@
+# meeting-scribe Helm chart - production defaults for k3s on GB10 (aarch64)
+#
+# Architecture: meeting-scribe runs as a systemd service on the host.
+# k3s manages only the backend inference services (pyannote, tts, asr).
+# The systemd service connects to them via ClusterIP after `sddc k3s enable`.
+
+# Inference images are published to ghcr.io/sddcinfo AND buildable from this
+# repo's containers/ tree via `meeting-scribe images build`. pullPolicy:
+# IfNotPresent serves both paths: an offline box that ran `meeting-scribe images
+# load` already has the image in containerd (no pull); an online box pulls it
+# from ghcr. Tag tracks the chart appVersion (a CHANGED tag is what makes
+# `helm upgrade` re-pull - `latest` would never re-pull).
+images:
+  pyannote:
+    repository: ghcr.io/sddcinfo/pyannote-diarize
+    tag: "2.0.1"
+    pullPolicy: IfNotPresent
+  tts:
+    repository: ghcr.io/sddcinfo/scribe-tts
+    tag: "2.0.1"
+    pullPolicy: IfNotPresent
+  vllmAsr:
+    repository: ghcr.io/sddcinfo/scribe-vllm-asr
+    tag: "2.0.1"
+    pullPolicy: IfNotPresent
+  autoheal:
+    repository: docker.io/willfarrell/autoheal
+    tag: latest
+    pullPolicy: Never
+
+# --- Resource limits (matching docker-compose.gb10.yml) ---
+
+pyannote:
+  # Disabled by default - requires HuggingFace EULA acceptance.
+  # Enable with --enable-diarization at deploy time.
+  enabled: false
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "2"
+      # GB10 unified memory: the NVIDIA driver budgets GPU allocs against the
+      # cgroup memory limit (same mechanism as the tts cudaErrorNotPermitted
+      # fix below). pyannote.audio 4.x has an open VRAM regression
+      # (pyannote/pyannote-audio#1963): the discrete_diarization reconstruction
+      # step peaks ~10GiB on a 60+ min single chunk, scaling with chunk length.
+      # We bound per-request audio in pipeline/diarize.py (single-call only for
+      # <=10 min, else 240s chunks), so the worst case is a 600s chunk, but that
+      # still spikes several GiB. 6Gi starved it; 16Gi covers the bounded peak.
+      memory: "16Gi"
+    requests:
+      cpu: "500m"
+      memory: "4Gi"
+
+tts:
+  # On demand: start idle-scaled to 0 and let the server scale it up (runtime/
+  # tts_ready.py) only when spoken output is wanted (interpretation / audio-out /
+  # local sink). Keeps the TTS cold CUDA-graph-capture spike out of contention
+  # with ASR for the GB10 unified pool when a meeting never speaks. The Deployment
+  # still renders (so scale-up 0->1 works); only the default replica count is 0.
+  replicaCount: 0
+  # Deep /health/startup gate. Default-ON: the shipping tts image (scribe-tts
+  # 2.0.x, containers/tts/server.py:health_startup) serves /health/startup (a
+  # real cuBLAS GEMM), verified live. It gates readiness on true synthesis
+  # readiness, so the pod is Ready in ~30s instead of sitting dark behind the
+  # 180s liveness/readiness delay (that delay is kept only as the fallback when
+  # this is off). A fresh appliance must pull an image that serves /health/startup
+  # (2.0.x does); if a future image drops it, set this false to restore the delay.
+  startupProbeEnabled: true
+  resources:
+    limits:
+      cpu: "2"
+      # GB10 unified memory: GPU allocations are budgeted against the cgroup
+      # memory limit (the NVIDIA driver caps GPU allocs at the limit, denying
+      # overflow as NV_ERR_NO_MEMORY which surfaces as CUDA "operation not
+      # permitted"). 4Gi let the 0.6B model load but starved the first-synthesis
+      # CUDA-graph capture, so every synth failed with cudaErrorNotPermitted.
+      # 16Gi (tested-good, cold graph capture passes) gives headroom; steady
+      # state is ~2.6GB GPU.
+      memory: "16Gi"
+    requests:
+      cpu: "500m"
+      memory: "2Gi"
+
+# Side-by-side TTS candidate for model A/B trials. OFF by default; flip
+# enabled=true (helm --set or a values override) to render a second TTS pod on
+# ttsTrial.port serving ttsTrial.modelId. The trial model is pulled explicitly
+# (sddc hf download), never by gb10 pull-models - adoption moves the model id
+# into the main tts deployment + recipe and turns this back off.
+ttsTrial:
+  enabled: false
+  modelId: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+  port: 8012
+  clusterIP: 10.96.0.29  # static pin, same registry as the service block below
+  resources:
+    limits:
+      cpu: "2"
+      memory: "8Gi"
+    requests:
+      cpu: "500m"
+      memory: "4Gi"
+
+vllmAsr:
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "4"
+      memory: "18Gi"
+    requests:
+      cpu: "1"
+      memory: "12Gi"
+
+autoheal:
+  enabled: false
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "100m"
+      memory: "256Mi"
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+
+# Shared memory (shm) for GPU containers - mirrors shm_size: 16g in docker-compose
+shmSize: 16Gi
+
+# --- Services ---
+#
+# clusterIP values are STATIC PINS: the host app dials these as constants
+# (src/meeting_scribe/cluster_ips.py; tests/test_helm_chart.py asserts the two
+# stay equal). They sit in the allocator's lower band (10.96.0.0/24 of the
+# 10.96.0.0/12 service-cidr), which dynamic allocation prefers to avoid
+# (upper-band first, so collision risk is low but not zero; the deploy wrapper
+# verifies each pin is free before applying). spec.clusterIP is immutable: a
+# Service existing with a different IP must be deleted first, which the deploy
+# wrapper self-heals. An empty clusterIP falls back to dynamic allocation.
+
+service:
+  pyannote:
+    type: ClusterIP
+    port: 8001
+    clusterIP: 10.96.0.21
+  tts:
+    type: ClusterIP
+    port: 8002
+    clusterIP: 10.96.0.22
+  vllmAsr:
+    type: ClusterIP
+    port: 8003
+    clusterIP: 10.96.0.23
+
+# HuggingFace model-weight cache (DURABLE DATA).
+#
+# Mounted into every inference pod as a plain hostPath (type: DirectoryOrCreate)
+# - deliberately NOT a PVC. This is the CODE/DATA/CONFIG separation contract: the
+# weights are durable DATA that must survive `helm uninstall`/`upgrade` and a full
+# software re-clone. hostPath is decoupled from the release lifecycle (helm never
+# deletes it), needs no storage class, and is the right model for a single-node
+# appliance. Keep this equal to the host app's canonical cache
+# (meeting_scribe.paths.DEFAULT_HF_CACHE_DIR) so the host process and the pods
+# share ONE cache and never double-download. It must live on a large, persistent
+# partition; `meeting-scribe host-setup` provisions + chowns it.
+huggingface:
+  hostPath: /data/huggingface
+  # HuggingFace auth token - injected as HF_TOKEN env var into pyannote, tts, vllm-asr
+  token: ""
+
+# Shared model endpoint for translation (autosre vLLM on port 8010), consumed
+# by IN-CLUSTER pods only, so it uses the cluster DNS name (resolvable from
+# pods, not from the host; the host app dials the pinned ClusterIP constant).
+sharedModel:
+  host: autosre-vllm-local.autosre.svc
+  port: 8010
+
+# PDBs - single-replica services, minAvailable: 0 to allow rolling updates
+pdb:
+  pyannote:
+    enabled: true
+    minAvailable: 0
+  tts:
+    enabled: true
+    minAvailable: 0
+  vllmAsr:
+    enabled: true
+    minAvailable: 0
+
+# Demo mode - injects fault flags into containers for testing
+demo:
+  enabled: false
+  inject: {}
+  # Example:
+  # inject:
+  # asrOom: true
+  # ttsUnhealthy: true

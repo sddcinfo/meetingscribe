@@ -1,0 +1,6 @@
+/* Meeting Scribe - editorial chrome (index).
+   Split into sub-partials to keep each file under the house line ceiling;
+   imported in original order so the built CSS is byte-identical. */
+@import "./_editorial/_base.css";
+@import "./_editorial/_pipeline.css";
+@import "./_editorial/_tables.css";

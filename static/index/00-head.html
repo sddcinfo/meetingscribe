@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Scribe</title>
+  <!-- System fonts only - no external font loads (hotspot has no internet) -->
+  <!-- Tailwind-built output: unified @theme tokens (under
+       static/css/src/lib/tokens.css), body-state cascades, every
+       component partial. -->
+  <link rel="stylesheet" href="/static/css/dist/app.css?v=1826a3ea97d1">
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- TTS stall toast: populated by the /api/status poll loop when
+       tts.health transitions to stalled. Hidden by default. -->
+  <div id="tts-toast" class="tts-toast" aria-live="polite"></div>
+
+  <!-- Server-crash toast: unhandled background-task exceptions surfaced
+       via /api/status.crash. Own element so the TTS stall toggle can
+       never overwrite or silently clear a crash notice; stacks above
+       the TTS/ASR toasts and auto-dismisses after 30s (status-poll.js). -->
+  <div id="crash-toast" class="tts-toast crash crash-toast" aria-live="assertive"></div>
+
+  <!-- HDMI kiosk: transient button-press confirmation toast + persistent
+       privacy ("ephemeral / not saved") badge. Driven by
+       scribe/features/kiosk-button-toast.js; shown only in the kiosk role
+       (cascade in components/_state.css). Replaces the removed spoken
+       button feedback. -->
+  <div id="kiosk-button-toast" class="kiosk-button-toast" aria-live="polite" data-kiosk-only></div>
+  <div id="kiosk-privacy-badge" class="kiosk-privacy-badge" data-kiosk-only hidden>Ephemeral · not saved</div>
+
+  <!-- HDMI kiosk idle splash. Visible only when body[data-role="kiosk"]
+       AND no meeting is recording (cascade in components/_state.css).
+       Populated by scribe/features/kiosk-splash.js with the live
+       appliance PIN ("1618") in display-size numerals. Hidden in the
+       admin / popout / reader / portal contexts since the body has
+       no data-role attribute there.
+
+       Visual: Dell AI Factory theming (deep navy gradient + subtle
+       neural-net dot grid) with the Dell wordmark, big meeting PIN,
+       and a "Powered by NVIDIA GB10" tagline. Mirrors the Dell Pro
+       Max with GB10 product framing. -->
+  <section
+    class="kiosk-idle-splash"
+    id="kiosk-idle-splash"
+    aria-live="polite"
+    data-kiosk-only
+  >
+    <div class="kiosk-idle-splash-bg" aria-hidden="true"></div>
+    <div class="kiosk-idle-splash-grid" aria-hidden="true"></div>
+    <header class="kiosk-idle-splash-header">
+      <!-- Dell wordmark: plain heading. Earlier attempts (img src=svg,
+           inline SVG with text, inline SVG with paths, span-per-letter)
+           all hit the same chromium-snap-wayland rendering quirk that
+           painted a stubborn white rectangle behind the letters - none
+           of my CSS could clear it. The plain h1 sidesteps the entire
+           class of issue: just text, no per-letter spans, no SVG. -->
+      <h1 class="kiosk-idle-splash-brand">Dell</h1>
+      <span class="kiosk-idle-splash-eyebrow">AI Factory · Meeting Scribe</span>
+    </header>
+    <!-- Two-pane idle body: meeting PIN (left) + how-to-drive-the-SP325
+         control legend (right). The SP325 is drawn with CSS boxes (no
+         raster <img>, no inline-SVG text) to dodge the documented
+         chromium-snap-wayland white-rectangle artifact. -->
+    <div class="kiosk-idle-main">
+      <div class="kiosk-idle-splash-pin-block">
+        <div class="kiosk-idle-splash-pin-label">Meeting ID</div>
+        <div
+          class="kiosk-idle-splash-pin-value"
+          id="kiosk-idle-splash-pin"
+        >----</div>
+        <div class="kiosk-idle-splash-eyebrow">
+          Wi-Fi: <span id="kiosk-idle-splash-ssid">Dell Meeting</span>
+        </div>
+        <div class="kiosk-idle-splash-eyebrow" id="kiosk-idle-splash-status">
+          Waiting for a meeting to start
+        </div>
+      </div>
+      <section class="sp325-guide" aria-label="Speakerphone controls">
+        <div class="sp325-guide-heading">Control the meeting from the speakerphone</div>
+        <div class="sp325-guide-body">
+          <!-- CSS-drawn SP325 puck (top view) - boxes only. -->
+          <div class="sp325-device" aria-hidden="true">
+            <div class="sp325-device-grille"></div>
+            <div class="sp325-device-btns">
+              <span class="sp325-dot sp325-dot-teams">Teams</span>
+              <span class="sp325-dot sp325-dot-call">Call</span>
+              <span class="sp325-dot sp325-dot-mute">Mute</span>
+              <span class="sp325-dot sp325-dot-vol">Vol −/+</span>
+            </div>
+          </div>
+          <ul class="sp325-legend">
+            <li>
+              <span class="sp325-chip sp325-chip-teams">Teams</span>
+              <span class="sp325-legend-text">Press to <strong>start / stop recording</strong></span>
+            </li>
+            <li>
+              <span class="sp325-chip sp325-chip-call">Call</span>
+              <span class="sp325-legend-text"><strong>Tap</strong> to turn spoken translation (TTS) <strong>on</strong> · <strong>Hold</strong> to turn it <strong>off</strong></span>
+            </li>
+            <li>
+              <span class="sp325-chip sp325-chip-mute">Mute</span>
+              <span class="sp325-legend-text">Mute / unmute the microphone</span>
+            </li>
+            <li>
+              <span class="sp325-chip sp325-chip-vol">− +</span>
+              <span class="sp325-legend-text">Room volume</span>
+            </li>
+          </ul>
+        </div>
+        <div class="sp325-led-legend">
+          Mute-ring light: <span>solid = mic muted</span> · <span>pulse = recording</span> · <span>fast blink = starting up</span>
+        </div>
+      </section>
+    </div>
+    <footer class="kiosk-idle-splash-tagline">
+      Powered by Dell Pro Max with GB10 · Real-time multilingual transcription
+    </footer>
+  </section>
+
+  <header id="main-header">
+    <div class="header-left">
+      <button class="header-icon-btn" id="btn-home" title="Home" aria-label="Home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <button class="hamburger" id="btn-hamburger" title="Meetings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+    <div class="header-right">
+      <span class="header-subtitle" id="status-line">Initializing...</span>
+      <div class="header-meeting-controls" id="header-meeting-controls" aria-label="Meeting controls">
+        <button id="btn-record" class="btn-record" aria-label="End meeting">
+          <span class="btn-record-icon"></span>
+          <span class="btn-record-label">Record</span>
+        </button>
+        <button id="btn-cancel-meeting" class="btn-cancel-meeting" title="Cancel meeting: discard all data">Cancel</button>
+      </div>
+      <!-- Audio routing popover trigger. Only shows during an active
+           meeting (gated by body.meeting-active in CSS). One button
+           replaces the inline strip of GB10 TTS / sinks / langs /
+           mute switches / Vol - the cluster has 11+ widgets and was
+           dominating the control bar. -->
+      <div class="audio-routing-trigger" id="audio-routing-trigger">
+        <button
+          type="button"
+          id="btn-audio-routing"
+          class="audio-routing-btn"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="meeting-interpretation-controls"
+          title="Audio routing: GB10 TTS · admin / room sinks · mutes · volumes"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+            <path d="M15.5 8.5a4 4 0 0 1 0 7"/>
+            <path d="M18.5 5.5a8 8 0 0 1 0 13"/>
+          </svg>
+          <span class="audio-routing-btn-label">Audio</span>
+        </button>
+      </div>
+      <div class="header-qr" id="header-qr"></div>
+      <div class="backend-pills" id="backend-pills"></div>
+      <div class="audio-meter" id="audio-meter">
+        <div class="meter-bar" id="meter-bar"></div>
+      </div>
+      <div class="header-stats" id="header-stats">
+        <button
+          class="header-icon-btn"
+          id="btn-stats"
+          title="Live stats"
+          aria-label="Open live stats"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="stats-popover"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V5"/>
+            <path d="M8 19v-7"/>
+            <path d="M13 19V8"/>
+            <path d="M18 19v-4"/>
+            <path d="M3 19h18"/>
+          </svg>
+          <span class="header-badge-dot" id="stats-health-dot" aria-hidden="true"></span>
+        </button>
+        <div class="stats-popover" id="stats-popover" hidden>
+          <div class="stats-popover-row"><span>Segments</span><strong id="stat-segs">0</strong></div>
+          <div class="stats-popover-row"><span>WebSocket</span><strong id="stat-ws">0</strong></div>
+          <div class="stats-popover-row"><span>Audio chunks</span><strong id="stat-chunks">0</strong></div>
+          <div class="stats-popover-row"><span>Mic level</span><strong id="stat-mic">0%</strong></div>
+          <div class="stats-popover-row"><span>TTS queue</span><strong id="stat-tts-queue">0/0</strong></div>
+          <div class="stats-popover-row"><span>TTS busy</span><strong id="stat-tts-busy">0/0</strong></div>
+          <div class="stats-popover-row"><span>TTS lag p95</span><strong id="stat-tts-lag">-</strong></div>
+          <div class="stats-popover-row"><span>TTS drops</span><strong id="stat-tts-drops">0</strong></div>
+        </div>
+      </div>
+      <button
+        class="header-icon-btn"
+        id="btn-diagnostics"
+        title="Diagnostics: system health and logs"
+        aria-label="Open diagnostics"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="diagnostics-panel"
+      >
+        <!-- Heart-pulse: signals "system health". The dot anchored to
+             top-right turns red when /api/status reports a crash or any
+             backend with consecutive_failures > 0, so the icon itself
+             flags trouble without needing to open the panel. -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h4l2-6 4 12 2-6h6"/>
+        </svg>
+        <span class="header-badge-dot" id="diag-health-dot" aria-hidden="true"></span>
+      </button>
+      <!-- How It Works: always reachable from the admin SPA, including
+           mid-meeting. Opens in a new tab so a click during a live
+           session never disrupts the meeting state. The /how-it-works/
+           route is in middlewares._EDITORIAL_PUBLIC_PATHS so it bypasses
+           the captive-portal auth gate. -->
+      <a
+        class="header-icon-btn"
+        id="btn-how-it-works"
+        href="/how-it-works/"
+        target="_blank"
+        rel="noopener"
+        title="How It Works: pipeline, hardware, benchmarking"
+        aria-label="Open How It Works docs in a new tab"
+      >
+        <!-- Open book glyph: signals "documentation / explainer". -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 4h7a3 3 0 0 1 3 3v13"/>
+          <path d="M22 4h-7a3 3 0 0 0-3 3v13"/>
+          <path d="M2 4v15h8"/>
+          <path d="M22 4v15h-8"/>
+        </svg>
+      </a>
+      <button
+        class="header-icon-btn"
+        id="btn-settings"
+        title="Settings"
+        aria-label="Open settings"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="settings-panel"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Meetings panel (slide-over, toggled by hamburger) -->
+  <div class="meetings-panel" id="meetings-panel">
+    <div class="meetings-header">
+      <h3>Meetings</h3>
+      <button id="btn-new-meeting" class="btn-ghost">+ New</button>
+    </div>
+    <!-- Tab switcher: All keeps strict chronological order; Favorites shows
+         only starred meetings so favoriting doesn't reorder the timeline. -->
+    <div class="meetings-tabs" role="tablist" aria-label="Meeting filter">
+      <button class="meetings-tab active" data-tab="all" role="tab" aria-selected="true">All</button>
+      <button class="meetings-tab" data-tab="favorites" role="tab" aria-selected="false">★ Favorites</button>
+    </div>
+    <div class="meetings-list" id="meetings-list"></div>
+  </div>
+  <div class="meetings-backdrop" id="meetings-backdrop"></div>
+
+  <!-- Settings panel (slide-over from the right, toggled by gear icon) -->
+  <div
+    class="settings-panel"
+    id="settings-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-panel-title"
+    aria-hidden="true"
+    tabindex="-1"
+  >
+    <div class="settings-header">
+      <h3 id="settings-panel-title">Settings</h3>
+      <button
+        id="btn-settings-close"
+        class="btn-ghost"
+        title="Close settings"
+        aria-label="Close settings"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="settings-shell">
+      <nav
+        class="settings-tabs-nav"
+        role="tablist"
+        aria-label="Settings sections"
+        id="settings-tabs-nav"
+      >
+        <button
+          type="button"
+          class="settings-tab is-active"
+          role="tab"
+          data-tab="general"
+          id="settings-tab-general"
+          aria-selected="true"
+          aria-controls="settings-pane-general"
+        >General</button>
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          data-tab="network"
+          id="settings-tab-network"
+          aria-selected="false"
+          aria-controls="settings-pane-network"
+          tabindex="-1"
+        >Network</button>
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          data-tab="audio"
+          id="settings-tab-audio"
+          aria-selected="false"
+          aria-controls="settings-pane-audio"
+          tabindex="-1"
+        >Audio</button>
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          data-tab="display"
+          id="settings-tab-display"
+          aria-selected="false"
+          aria-controls="settings-pane-display"
+          tabindex="-1"
+        >Display</button>
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          data-tab="hardware"
+          id="settings-tab-hardware"
+          aria-selected="false"
+          aria-controls="settings-pane-hardware"
+          tabindex="-1"
+        >Hardware</button>
+      </nav>
+      <div class="settings-tabs-panes">
+
+      <!-- ── Tab: General ────────────────────────────────────────
+           Top-most tab. Houses the privacy toggle (the single most
+           consequential per-meeting setting) and consolidates the
+           device-identity / credentials block that used to live in
+           its own tab. Order inside the pane is:
+             1. Privacy mode (most likely change)
+             2. Device pin + appliance id (one-time setup readout)
+             3. Admin password + guest PIN (credentials anyone may
+                need to copy mid-meeting)
+           Same visual atoms as the rest of the settings panel -
+           settings-section / settings-field / cred-row primitives;
+           no new aesthetic introduced. -->
+      <section
+        class="settings-tab-pane is-active"
+        role="tabpanel"
+        id="settings-pane-general"
+        aria-labelledby="settings-tab-general"
+        data-tab="general"
+      >
+        <section class="settings-section">
+          <h4>Privacy</h4>
+          <div class="settings-field">
+            <label for="setting-privacy-mode">Privacy mode</label>
+            <input type="checkbox" id="setting-privacy-mode" />
+            <p class="settings-field-help">
+              <strong>On by default.</strong> Meetings run live only: no
+              audio, transcript, summary, slides, or voice samples are
+              saved to disk, and nothing appears in the meetings list
+              afterward. Turn this off to record meetings for later
+              review.
+            </p>
+            <p class="settings-field-help">
+              Takes effect on the next meeting you start.
+            </p>
+          </div>
+        </section>
+
+        <section class="settings-section" id="device-card">
+          <h4>Device</h4>
+          <div class="settings-field">
+            <label>Device pin</label>
+            <p class="device-pin-line settings-field-help">Loading…</p>
+            <p class="settings-field-help">
+              4-digit pin baked into the SSID and used as the guest PIN.
+              Combined with <code>DellMeetingAdmin</code> it yields the
+              admin login password.
+            </p>
+          </div>
+          <div class="settings-field">
+            <label>Appliance ID</label>
+            <p class="device-id-line settings-field-help">Loading…</p>
+            <p class="settings-field-help">
+              16-hex stable identifier, written to certs/appliance-id.
+              Used by mDNS + TLS cert subject. Full id shown for fleet
+              correlation (never truncated).
+            </p>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Admin login</h4>
+          <div class="cred-row">
+            <div class="cred-label">Password</div>
+            <div
+              class="cred-value-mono"
+              id="cred-admin-pw"
+              data-hidden="1"
+              aria-label="Admin login password (hidden)"
+            >••••••••••••••</div>
+            <div class="cred-actions">
+              <button
+                type="button"
+                id="btn-cred-admin-reveal"
+                class="cred-reveal-btn"
+                aria-pressed="false"
+              >Show</button>
+              <button
+                type="button"
+                id="btn-cred-admin-copy"
+                class="cred-copy-btn"
+                title="Copy admin password"
+              >Copy</button>
+              <button
+                type="button"
+                id="btn-cred-admin-edit"
+                class="cred-reveal-btn"
+                title="Change the admin login password"
+              >Change</button>
+            </div>
+          </div>
+          <p class="settings-field-help">
+            Use this password to sign in at <code>/auth</code>, the same
+            secret authorizes WAN egress and <code>ssh delladmin@…</code>.
+            Defaults to <em>DellMeetingAdmin&lt;PIN&gt;</em>; click
+            <em>Change</em> to set your own (8-63 characters). Changing it
+            rotates the SSH password too. Resetting the device reverts to
+            the default.
+          </p>
+        </section>
+
+        <section class="settings-section">
+          <h4>Guest PIN</h4>
+          <div class="cred-row">
+            <div class="cred-label">PIN</div>
+            <div
+              class="cred-value-mono"
+              id="cred-guest-pin"
+              aria-label="Guest PIN"
+            >----</div>
+            <div class="cred-actions">
+              <button
+                type="button"
+                id="btn-cred-pin-copy"
+                class="cred-copy-btn"
+                title="Copy guest PIN"
+              >Copy</button>
+            </div>
+          </div>
+          <p class="settings-field-help">
+            Same 4 digits as the last block of the Admin hotspot SSID.
+            Public; tell guests directly or have them read it off the
+            WiFi name.
+          </p>
+        </section>
+
+        <p
+          class="cred-status"
+          id="cred-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+
+      <section
+        class="settings-tab-pane"
+        role="tabpanel"
+        id="settings-pane-network"
+        aria-labelledby="settings-tab-network"
+        data-tab="network"
+        hidden
+      >
+      <section class="settings-section">
+        <h4>WiFi Hotspot</h4>
+        <div class="settings-field">
+          <label for="setting-wifi-mode">Mode</label>
+          <select id="setting-wifi-mode">
+            <option value="">Loading…</option>
+          </select>
+          <p class="settings-field-help">
+            Off = no AP. Admin = fixed SSID with captive portal for guests +
+            admin UI (single SSID, role discriminated by the sign-in flow).
+          </p>
+          <p class="settings-field-live" id="wifi-live-status"></p>
+        </div>
+        <div class="settings-field" id="admin-ssid-group">
+          <label for="setting-admin-ssid">Admin SSID</label>
+          <div class="cred-value-mono" id="setting-admin-ssid">-</div>
+          <p class="settings-field-help">
+            Fixed by convention: <em>Dell Meeting &lt;PIN&gt;</em> (the
+            4-digit appliance PIN). Not editable. The WiFi is open (no
+            passphrase); the captive portal + admin sign-in gate access.
+            Set the admin <em>login</em> password on the General tab.
+          </p>
+        </div>
+        <div class="settings-field">
+          <label for="setting-wifi-regdomain">Regulatory domain</label>
+          <select id="setting-wifi-regdomain" aria-describedby="setting-wifi-regdomain-help">
+            <option value="">Loading…</option>
+          </select>
+          <p id="setting-wifi-regdomain-help" class="settings-field-help">
+            Country the WiFi radio should transmit under. Affects 5 GHz channel
+            availability and TX power caps. Applied to the hotspot and saved
+            for future boots.
+          </p>
+          <p class="settings-field-live" id="regdomain-live"></p>
+        </div>
+      </section>
+
+      <!--
+        Upstream WAN management - the single management surface for the
+        travel-router story. One card, mobile-first, server-derived
+        state (no client-side fork). Structure:
+
+          header   - title + glanceable status pill row
+          banner   - captive-portal URL when STA in portal/limited
+          ifaces   - wired + WiFi STA per-iface compact status
+          scan     - available networks with security + channel pills
+          add      - new profile form (security radio replaces --open)
+          saved    - saved profiles + active marker
+          warp     - Cloudflare WARP overlay (gated on connectivity=full)
+
+        IDs preserved on outer + JS-targeted elements so the existing
+        ``admin-wan-card.js`` short-circuit + the WARP REST plumbing
+        keep working as-is.
+      -->
+      <section class="settings-section wan-card" id="wan-card">
+        <!--
+          Single hero - the entire WAN story on one line. Pills carry
+          all the routinely-checked state: STA connectivity, AP channel
+          + client count, default route, WARP overlay. When everything
+          is green, the rest of the card stays collapsed and the
+          operator sees nothing but this row.
+        -->
+        <header class="wan-header">
+          <div class="wan-header-title">
+            <h4>Network</h4>
+            <p class="wan-headline" aria-live="polite">Loading…</p>
+          </div>
+          <div class="wan-pills" aria-live="polite">
+            <span class="wan-pill wan-pill-conn" data-state="loading">Loading…</span>
+            <span class="wan-pill wan-pill-ap" data-state="loading" hidden></span>
+            <span class="wan-pill wan-pill-warp" data-state="off" hidden></span>
+          </div>
+        </header>
+
+        <!--
+          Portal banner. Only rendered when STA reports
+          connectivity ∈ {portal, limited}. This is the highest-priority
+          surface - operator-on-phone needs to tap it immediately.
+        -->
+        <div class="wan-portal-banner" hidden role="status">
+          <strong>Hotel portal pending</strong>
+          <p>Sign in to the upstream network to finish bringing the uplink online.</p>
+          <div class="wan-portal-banner-actions">
+            <a class="wan-portal-link-btn" href="#" target="_blank" rel="noopener noreferrer">Open portal</a>
+            <code class="wan-portal-url"></code>
+          </div>
+        </div>
+
+        <!--
+          Single state-aware primary action. Renders based on the
+          current STA / WARP state:
+            - "Connect to a network" when no active profile + offline
+            - "Bring up <ssid>" when active profile + currently down
+            - "Disconnect" when up
+            - "Open portal" when in portal flow (mirrors the banner)
+          The legacy bring-up / tear-down buttons live under Advanced
+          for power-users; this CTA is the one-tap path.
+        -->
+        <div class="wan-primary" hidden>
+          <button type="button" class="btn-primary wan-primary-btn"></button>
+          <p class="wan-action-status"></p>
+        </div>
+
+        <!--
+          Available networks - disclosed by default to encourage scan,
+          collapsible after first interaction.
+        -->
+        <details class="wan-disclosure wan-disclosure-scan" open>
+          <summary>
+            <span class="wan-disclosure-title">Available networks</span>
+            <span class="wan-disclosure-meta wan-scan-status"></span>
+          </summary>
+          <div class="wan-disclosure-body">
+            <div class="wan-scan-controls">
+              <button type="button" class="btn-ghost wan-scan-btn">Scan</button>
+            </div>
+            <ul class="wan-scan-results" aria-live="polite"></ul>
+          </div>
+        </details>
+
+        <!--
+          Saved profiles - disclosed when at least one exists, collapsed
+          otherwise. The JS toggles ``open`` based on profile count.
+        -->
+        <details class="wan-disclosure wan-disclosure-profiles">
+          <summary>
+            <span class="wan-disclosure-title">Saved profiles</span>
+            <span class="wan-disclosure-meta wan-profiles-meta"></span>
+          </summary>
+          <div class="wan-disclosure-body">
+            <ul class="wan-profiles-list" aria-live="polite"></ul>
+          </div>
+        </details>
+
+        <!--
+          Add a profile - collapsed by default. Opens when the operator
+          clicks "Use" on a scan row.
+        -->
+        <details class="wan-disclosure wan-disclosure-add">
+          <summary>
+            <span class="wan-disclosure-title">Add a profile</span>
+          </summary>
+          <div class="wan-disclosure-body">
+            <div class="wan-add-row">
+              <input type="text" class="wan-ssid-input" placeholder="SSID" maxlength="32" autocomplete="off">
+              <input type="text" class="wan-pskref-input" placeholder="PSK_REF (SCREAMING_SNAKE)" autocomplete="off">
+            </div>
+            <div class="wan-band-row" role="radiogroup" aria-label="Band preference">
+              <label><input type="radio" name="wan-band" value="auto" checked> Auto</label>
+              <label><input type="radio" name="wan-band" value="bg"> 2.4 GHz</label>
+              <label><input type="radio" name="wan-band" value="a"> 5 GHz</label>
+            </div>
+            <div class="wan-add-actions">
+              <button type="button" class="btn-ghost wan-add-btn">Add</button>
+              <button type="button" class="btn-primary wan-add-and-connect-btn">Add &amp; connect</button>
+            </div>
+            <p class="wan-add-status"></p>
+          </div>
+        </details>
+
+        <!--
+          Advanced - egress mode, iface internals, WARP overlay,
+          legacy up/down buttons. Power-user territory, hidden by
+          default so the day-to-day status view stays clean.
+        -->
+        <details class="wan-disclosure wan-disclosure-advanced">
+          <summary>
+            <span class="wan-disclosure-title">Advanced</span>
+            <span class="wan-disclosure-meta wan-advanced-meta"></span>
+          </summary>
+          <div class="wan-disclosure-body wan-advanced-body">
+
+            <!-- Interface internals. Always-visible when Advanced is
+                 open; gives the operator the live nmcli/iw readout
+                 without leaving the page. -->
+            <div class="wan-ifaces">
+              <div class="wan-iface wan-iface-wired">
+                <span class="wan-iface-label">Wired · enP7s7</span>
+                <p class="wan-wired-line wan-iface-detail">(no data)</p>
+              </div>
+              <div class="wan-iface wan-iface-sta">
+                <span class="wan-iface-label">STA · wlan_sta</span>
+                <p class="wan-wifi-line wan-iface-detail">(no data)</p>
+              </div>
+              <div class="wan-iface wan-iface-ap">
+                <span class="wan-iface-label">AP · wlP9s9</span>
+                <p class="wan-ap-line wan-iface-detail">(no data)</p>
+              </div>
+            </div>
+
+            <!-- Legacy up/down buttons. The hero CTA above is the
+                 normal path; these are escape hatches for force
+                 actions / scripted ops. -->
+            <div class="wan-row">
+              <label class="wan-row-label">Lifecycle</label>
+              <div class="wan-actions">
+                <button type="button" class="btn-ghost wan-up-btn">Bring up active</button>
+                <button type="button" class="btn-ghost wan-down-btn">Tear down</button>
+              </div>
+            </div>
+
+            <!-- WARP overlay. Inside Advanced because most operators
+                 never touch it - but when they do, it's right here
+                 alongside everything else WAN-related. -->
+            <div class="wan-row warp-block">
+              <label class="wan-row-label">WARP overlay</label>
+              <p class="warp-status-line">Loading…</p>
+              <p class="warp-trace-line"></p>
+              <p class="warp-gate-banner"></p>
+              <div class="warp-actions">
+                <button type="button" class="btn-primary warp-up-btn">Turn on</button>
+                <button type="button" class="btn-ghost warp-down-btn">Turn off</button>
+              </div>
+              <p class="warp-action-status"></p>
+            </div>
+

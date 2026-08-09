@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/static/js/auth-guard.js"></script>
+    <title>GB10 desktop - Meeting Scribe</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+      }
+      #v {
+        width: 100vw;
+        height: 100vh;
+        object-fit: contain;
+        background: #000;
+        display: block;
+        cursor: crosshair;
+      }
+      #bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 0.35rem 0.8rem;
+        background: rgba(0, 0, 0, 0.55);
+        color: #cfd2d8;
+        font-size: 0.85rem;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        z-index: 10;
+      }
+      #bar.captured {
+        background: rgba(37, 99, 235, 0.85);
+        color: #fff;
+      }
+      #bar .spacer {
+        margin-left: auto;
+      }
+      #bar button {
+        font: inherit;
+        font-size: 0.8rem;
+        padding: 0.15rem 0.6rem;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.12);
+        color: inherit;
+        cursor: pointer;
+      }
+      #bar button:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+      #bar button[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <span id="status">connecting…</span>
+      <span id="hint"></span>
+      <span class="spacer"></span>
+      <button id="btn-fullscreen" type="button">Fullscreen</button>
+      <button id="btn-release" type="button" hidden>Release control</button>
+    </div>
+    <video id="v" autoplay playsinline></video>
+    <script src="/static/js/screen-rtc.js"></script>
+    <script src="/static/js/desktop.js"></script>
+  </body>
+</html>

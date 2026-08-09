@@ -1,0 +1,28 @@
+name: Refuse feature/* push
+# Redundant safety net. The authoritative gate is a GitHub repository
+# ruleset installed via scripts/install-dev-branch-ruleset.py (which
+# now installs the ``block-feature-branches`` + ``require-pr-to-main``
+# rulesets - see that script for the new policy). If a privileged
+# actor ever disables/bypasses those rulesets, this workflow fails the
+# push retro-actively and leaves a paper trail in the Actions tab.
+#
+# Policy: every push lands on ``dev``; PR ``dev → main`` is the ship
+# path. No ``feature/*`` / ``feat/*`` branches.
+on:
+  push:
+    branches:
+      - "feature/*"
+      - "feat/*"
+  workflow_dispatch:
+jobs:
+  refuse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail with explanation
+        run: |
+          echo "::error::A push to ${GITHUB_REF} bypassed the repository ruleset."
+          echo "::error::feature/* + feat/* branches are forbidden by convention."
+          echo "::error::Land work on dev (the working branch); ship to main via PR."
+          echo "::error::Re-install the server-side block with:"
+          echo "::error::  python scripts/install-dev-branch-ruleset.py"
+          exit 1

@@ -1,0 +1,13 @@
+-- Operator-only re-enable of the alsa monitor.
+--
+-- The system default (60-ms-alsa-owner-off.lua in /etc) disables the alsa
+-- monitor for every user; this file, installed only into the operator's
+-- ~/.config, turns it back on for the operator alone so it is the sole owner
+-- of the SP325 mic + room sink. Sits alongside 51-sp325-pin.lua, which pins
+-- that card once this monitor is active.
+--
+-- ORDERING IS LOAD-BEARING (same trap as the bluez pair): 90-enable-all.lua
+-- calls alsa_monitor.enable() at fragment position 90, so this override must
+-- load after 60 (beat the system-default false) and before 90 (so enable()
+-- sees true). 61 satisfies both.
+alsa_monitor.enabled = true

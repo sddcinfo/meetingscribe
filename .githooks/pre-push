@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# meeting-scribe pre-push hook.
+#
+# Branch policy (enforced here + by the GitHub repository ruleset
+# installed via ``scripts/install-dev-branch-ruleset.py``):
+#
+# * ``dev`` - the long-lived working branch. Always pushable to
+# ``origin``.
+# * ``main`` - updated ONLY via PR from ``dev``. Direct push refused.
+# Bypass for hot-fix re-create: ``SCRIBE_PUSH_MAIN=1``.
+# * ``feature/*`` / ``feat/*`` - refused. The two-worktree workflow
+# doesn't use feature branches; everything lands on
+# ``dev`` and PRs go ``dev → main``. Override for the
+# rare maintainer use case (e.g. re-establishing a
+# long-running feature line): ``SCRIBE_PUSH_FEATURE=1``.
+#
+# Default ("light") mode runs the same lanes that block CI on PR merge:
+# lint + smoke (unit pytest, node JS) + security. Browser tests +
+# saved-meeting live regression are heavy (each ~50s, browser also pulls
+# Chromium) so they are gated behind ``CI_LOCAL_FULL=1`` - set it on the
+# push command before a release / after a frontend or audio-pipeline change:
+#
+# CI_LOCAL_FULL=1 git push
+#
+# CI is still the fail-safe - see ``.github/workflows/tests.yml``.
+#
+# Enable once per clone (also enables pre-commit):
+# git config core.hooksPath .githooks
+#
+# Bypass in an emergency:
+# git push --no-verify
+# (don't make a habit of it - CI will still gate the PR).
+
+set -u
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+# Skip the heavy lanes when the user is pushing a tag or deleting a branch.
+# We only care about gating real code-changing pushes.
+read_args="$(cat)"
+if [ -z "$read_args" ]; then
+  exit 0
+fi
+
+# Branch-policy enforcement (UX layer; the authoritative block lives
+# server-side in the GitHub repository ruleset installed by
+# ``scripts/install-dev-branch-ruleset.py``).
+#
+# Deletions (``local_sha == 000...0``) are ALLOWED for every branch.
+# ``git push --delete feature/<x>`` is the consolidation cleanup path -
+# we don't want to block removing a forbidden branch.
+ZERO_SHA="0000000000000000000000000000000000000000"
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+  case "$remote_ref" in
+    refs/heads/feature/*|refs/heads/feat/*)
+      if [ "${SCRIBE_PUSH_FEATURE:-}" = "1" ]; then
+        continue
+      fi
+      cat >&2 <<EOF
+pre-push: refusing to push to $remote_ref.
+
+The two-worktree workflow does NOT use feature branches. All work
+goes on 'dev' (the working branch); ship-ready commits get merged to
+'main' via a PR opened on 'dev'.
+
+To ship work:
+
+    # land it on dev (no branch switch - you're already on dev in
+    # the meeting-scribe-dev worktree)
+    git push                 # → origin/dev
+
+    # when a slice of dev is ready for main:
+    gh pr create --base main --head dev
+
+If you really must push a 'feature/*' or 'feat/*' branch (rare -
+maintainer re-establishing a long-running feature line):
+    SCRIBE_PUSH_FEATURE=1 git push <args>
+
+The remote also enforces this with a repository ruleset, so even
+bypassing this hook with --no-verify will be rejected by the GitHub
+server unless the bypass actor is configured.
+EOF
+      exit 1
+      ;;
+    refs/heads/main)
+      if [ "${SCRIBE_PUSH_MAIN:-}" = "1" ]; then
+        continue
+      fi
+      cat >&2 <<EOF
+pre-push: refusing direct push to $remote_ref.
+
+'main' is updated only via PRs merged from 'dev'. The remote rejects
+direct pushes via a repository ruleset, so even bypassing this hook
+with --no-verify will be rejected by the GitHub server.
+
+To ship work, open a PR from dev:
+
+    gh pr create --base main --head dev
+
+If you really must push directly (rare - maintainer hot-fix):
+    SCRIBE_PUSH_MAIN=1 git push <args>
+EOF
+      exit 1
+      ;;
+  esac
+done <<<"$read_args"
+
+# Prefer the project venv when it exists so local security checks audit the
+# repository dependency tree, not unrelated packages installed into the user's
+# global/mise interpreter. CI has no venv here and falls back to python3.
+if [ -n "${CI_LOCAL_PY:-}" ]; then
+  PY="$CI_LOCAL_PY"
+elif [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+else
+  PY="python3"
+fi
+
+# Self-heal venv/lockfile drift BEFORE the security lane audits it. The
+# recurring failure mode: a pin bumped in requirements.lock (often a
+# security fix) is never reinstalled into .venv, so pip-audit fails ~160s
+# into the push with a stale-version finding. repair_venv --check detects
+# that (plus python-version / wrapper drift); on any hit we auto-repair so
+# the gate reflects what actually ships instead of blocking on drift.
+if [ "$PY" = ".venv/bin/python" ]; then
+  if ! "$PY" scripts/repair_venv.py --check >/dev/null 2>&1; then
+    echo "pre-push: venv drifted (lockfile / python / wrappers) - auto-repairing before CI"
+    if ! "$PY" scripts/repair_venv.py --dev; then
+      echo "pre-push: auto-repair failed - run 'python3 scripts/repair_venv.py --dev' manually" >&2
+      exit 1
+    fi
+  fi
+fi
+
+echo "pre-push: running CI parity (light: lint + smoke + security) - set CI_LOCAL_FULL=1 to include browser-smoke + saved-meeting regression, or --no-verify if you must"
+exec "$PY" scripts/ci_local.py

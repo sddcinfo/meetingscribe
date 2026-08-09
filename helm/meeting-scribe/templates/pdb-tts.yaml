@@ -1,0 +1,13 @@
+{{- if .Values.pdb.tts.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "meeting-scribe.tts.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.tts.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.tts.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.tts.selectorLabels" . | nindent 6 }}
+{{- end }}

@@ -1,0 +1,248 @@
+/* Meeting Scribe - in-meeting glasses control strip.
+ *
+ * Lives in the control bar's secondary row: a display-mode segmented
+ * control, a TTS pause/resume button (reusing .btn-ghost + the shared
+ * .active-toggle sticky-state class from _column-modes.css, same visual
+ * language as the other control-bar toggles), and a live lens preview
+ * thumbnail with a health badge. The show/hide-on-recording cascade
+ * lives in _state.css, not here - this file only owns the strip's own
+ * layout, sizing, and the badge's state colours.
+ *
+ * Sizing note: every control here is enlarged past the control bar's
+ * usual compact scale (see _control-bar.css's base .btn-ghost) on
+ * purpose. This strip is the one control surface an operator has to
+ * hit reliably mid-meeting, sometimes on a touchscreen kiosk, so it
+ * gets its own comfortable tap targets rather than matching the
+ * desktop-mouse-scale Pop-out/Terminal/Clear buttons beside it.
+ *
+ * The full-size lens lightbox (opened by clicking the thumbnail) is
+ * defined at the bottom of this file - it's the same feature's
+ * overlay, not a separate component.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+.glasses-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--color-border-dim);
+}
+
+.glasses-strip-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--color-border-dim);
+  border-radius: 8px;
+}
+
+.glasses-strip-seg-btn {
+  padding: 9px 16px;
+  font-size: 0.86rem;
+}
+
+.glasses-strip-tts-btn {
+  padding: 9px 18px;
+  font-size: 0.86rem;
+}
+
+/* Brightness/volume sliders: one label wrapping one range input each, sized
+ * to sit comfortably beside the segmented control and TTS button without
+ * dominating the strip - these are a fine-tune, not the primary action. */
+.glasses-strip-sliders {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.glasses-strip-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-family: var(--font-ui);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.glasses-strip-slider {
+  width: 84px;
+  accent-color: var(--color-text-accent);
+  cursor: pointer;
+}
+
+.glasses-strip-lens {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* The thumbnail is a real <button> wrapping the <img> (not the <img>
+ * itself), so it's keyboard-reachable and announces as a control to
+ * screen readers. Clicking or tapping it opens the full-size lightbox
+ * below. */
+.glasses-strip-lens-thumb {
+  display: inline-flex;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+.glasses-strip-lens-thumb:hover,
+.glasses-strip-lens-thumb:focus-visible {
+  border-color: var(--color-text-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-text-accent) 25%, transparent);
+  outline: none;
+}
+
+.glasses-strip-lens-img {
+  display: block;
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-dim);
+  background: var(--color-bg-raised);
+}
+
+.glasses-strip-lens-badge,
+.lens-badge-idle,
+.lens-badge-flowing,
+.lens-badge-stalled,
+.lens-badge-error,
+.lens-badge-unknown {
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-dim);
+  background: var(--color-bg-raised);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.lens-badge-idle {
+  color: var(--color-text-muted);
+}
+
+.lens-badge-flowing {
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-border-dim));
+}
+
+.lens-badge-stalled {
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 30%, var(--color-border-dim));
+  animation: glasses-strip-stall-pulse 1.2s ease-in-out infinite;
+}
+
+.lens-badge-error {
+  color: var(--color-recording);
+  border-color: color-mix(in srgb, var(--color-recording) 30%, var(--color-border-dim));
+}
+
+.lens-badge-unknown {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+@keyframes glasses-strip-stall-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+/* ── Full-size lens lightbox ───────────────────────────────────────
+ * Opened by clicking the thumbnail above (glasses-strip.js owns the
+ * open/close/backdrop/Escape logic). Same overlay/card visual
+ * language as .modal-overlay/.modal-card in _modal.css (reuses their
+ * modal-fade-in / modal-slide-up keyframes), but a standalone
+ * element: it has its own live-refresh lifecycle, piggybacking on the
+ * strip's existing poll loop, which the generic confirm/alert/prompt
+ * modal stack in modal-system.js has no concept of.
+ */
+
+.lens-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 305;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  animation: modal-fade-in 0.2s ease;
+}
+
+.lens-lightbox-card {
+  background: var(--color-bg-surface);
+  border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.1);
+  max-width: 94vw;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modal-slide-up 0.25s var(--ease-out);
+}
+
+.lens-lightbox-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-border-dim);
+}
+
+.lens-lightbox-title {
+  flex: 1;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.lens-lightbox-close {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  transition: color var(--duration-fast);
+}
+
+.lens-lightbox-close:hover {
+  color: var(--color-text-primary);
+}
+
+.lens-lightbox-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: var(--color-bg-raised);
+  overflow: auto;
+}
+
+/* Native size: the source frame is a 640x480 PNG. max-width/max-height
+ * (not width/height) cap the rendered size so it never scales past the
+ * actual captured pixels, while still shrinking to fit a small
+ * viewport without distortion. */
+.lens-lightbox-img {
+  display: block;
+  max-width: min(640px, 90vw);
+  max-height: min(480px, 78vh);
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+}

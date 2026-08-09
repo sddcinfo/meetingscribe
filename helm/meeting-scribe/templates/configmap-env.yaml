@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-shared-env
+  labels:
+    {{- include "meeting-scribe.labels" . | nindent 4 }}
+    app.kubernetes.io/component: shared-env
+data:
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  SCRIBE_TRANSLATE_VLLM_URL: "http://{{ .Values.sharedModel.host }}:{{ .Values.sharedModel.port }}"

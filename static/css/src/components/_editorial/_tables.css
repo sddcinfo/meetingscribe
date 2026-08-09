@@ -1,0 +1,705 @@
+/* ═══════════ RESOURCE TABLE ═══════════ */
+
+.resources-section {
+  padding: var(--space-xl) 0;
+}
+
+.resource-table-wrap {
+  margin-top: var(--space-xl);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.resource-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.82rem;
+}
+
+.resource-table thead th {
+  background: var(--color-text-primary);
+  color: var(--color-bg-deep);
+  font-weight: 600;
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  border-bottom: none;
+}
+
+.resource-table thead th:first-child {
+  width: 160px;
+}
+
+.platform-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.pill-macos    { background: rgba(26, 111, 181, 0.2); color: #4a9fd9; }
+.pill-windows  { background: rgba(42, 133, 64, 0.2);  color: #4ab868; }
+.pill-gb10     { background: rgba(139, 105, 20, 0.2); color: #c9a030; }
+
+.resource-table tbody td {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-border-dim);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.resource-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.resource-table tbody tr:nth-child(even) td {
+  background: var(--color-bg-raised);
+}
+
+.resource-table tbody td:first-child {
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.resource-table .group-row td {
+  background: var(--color-bg-hover);
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  padding: 6px var(--space-md);
+}
+
+.mv {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-accent);
+  font-weight: 500;
+}
+
+.resource-table .total-row td {
+  background: var(--color-bg-raised);
+  font-weight: 600;
+  border-top: 2px solid var(--color-border);
+}
+
+/* Resource notes */
+.resource-notes {
+  margin-top: var(--space-xl);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-md);
+}
+
+.resource-note {
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.resource-note-title {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xs);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.resource-note-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.resource-note .bi {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--space-md);
+}
+
+body[data-lang="en"] .resource-note .bi,
+body[data-lang="ja"] .resource-note .bi {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.resource-note .bi > .lang-en,
+.resource-note .bi > .lang-ja {
+  min-width: 0;
+}
+
+.resource-note code:not([class]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ═══════════ FOOTER ═══════════ */
+
+.page-footer {
+  padding: var(--space-xl) 0 var(--space-lg);
+  text-align: center;
+  border-top: 1px solid var(--color-border-dim);
+}
+
+.footer-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 12px 28px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-surface);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.footer-cta:hover {
+  background: var(--color-text-secondary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.footer-cta svg {
+  width: 14px;
+  height: 14px;
+}
+
+.footer-attr {
+  margin-top: var(--space-lg);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ═══════════ RESPONSIVE - TABLET (iPad) ═══════════ */
+
+@media (max-width: 1024px) {
+  .page {
+    /* Preserve the iOS safe-area bottom inset at every breakpoint;
+       the default .page padding block already adds it, but these
+       narrower breakpoints re-declare padding (to tighten L/R) and
+       would otherwise wipe it out. */
+    padding:
+      0
+      max(var(--space-lg), env(safe-area-inset-right))
+      calc(var(--space-lg) + env(safe-area-inset-bottom))
+      max(var(--space-lg), env(safe-area-inset-left));
+  }
+
+  .stage-card {
+    padding: var(--space-lg) var(--space-lg);
+  }
+}
+
+/* ═══════════ RESPONSIVE - MOBILE ═══════════ */
+
+@media (max-width: 768px) {
+  .page {
+    /* Big bottom buffer on mobile.  env(safe-area-inset-bottom) only
+       covers the home-indicator gap (~34 px) - it does NOT include
+       Chrome iOS's bottom toolbar (~50 px) or Safari's when it's
+       not auto-hidden.  Without this extra buffer users scroll to
+       "the end" and the last section's bottom edge lands behind the
+       browser's own chrome.  6 rem + inset gives enough clearance
+       for every in-production iOS browser we've measured. */
+    padding:
+      0
+      max(var(--space-md), env(safe-area-inset-right))
+      calc(6rem + env(safe-area-inset-bottom))
+      max(var(--space-md), env(safe-area-inset-left));
+  }
+
+  /* Nav bar: tighter padding, smaller text */
+  .nav-bar {
+    padding: var(--space-sm) var(--space-md);
+    height: auto;
+    min-height: 46px;
+  }
+
+  .nav-logo-text {
+    font-size: 0.78rem;
+  }
+
+  .nav-right {
+    gap: var(--space-sm);
+  }
+
+  .lang-btn {
+    font-size: 0.62rem;
+    padding: 3px 7px;
+  }
+
+  .nav-link {
+    font-size: 0.7rem;
+    padding: 4px 10px;
+  }
+
+  /* Hero: tighter */
+  .hero {
+    min-height: auto;
+    padding-top: 56px;
+    padding-bottom: var(--space-md);
+  }
+
+  .hero-pulse {
+    width: 44px;
+    height: 44px;
+  }
+
+  .hero-pulse-core {
+    width: 12px;
+    height: 12px;
+  }
+
+  .hero-title {
+    font-size: 1.8rem;
+    margin-bottom: var(--space-sm);
+  }
+
+  .hero-subtitle {
+    font-size: 0.9rem;
+  }
+
+  /* Sections: compact */
+  .section, .stage, .resources-section {
+    padding: var(--space-md) 0;
+  }
+
+  .section-title {
+    font-size: 1.2rem;
+  }
+
+  .section-desc {
+    font-size: 0.88rem;
+  }
+
+  /* Pipeline: slightly smaller on mobile */
+  .pipeline-overview {
+    padding: var(--space-md) 0;
+  }
+
+  .pipeline-node {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pipeline-node svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pipeline-node-label {
+    font-size: 0.82rem;
+  }
+
+  .pipeline-node-sub {
+    font-size: 0.65rem;
+  }
+
+  /* Stage cards: compact */
+  .stage-card {
+    padding: var(--space-md);
+    border-radius: 8px;
+  }
+
+  .stage-header {
+    margin-bottom: var(--space-md);
+  }
+
+  .stage-title {
+    font-size: 1rem;
+  }
+
+  .stage-body {
+    grid-template-columns: 1fr;
+    font-size: 0.85rem;
+  }
+
+  .stage-body > .bi {
+    grid-template-columns: 1fr;
+  }
+
+  /* Flow diagrams: vertical on mobile - the CSS-drawn connectors
+     rotate 90° to run down the column, and the arrow head rotates
+     with the parent so it still points "forward" (downward). */
+  .flow {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: var(--space-md);
+  }
+
+  .flow-node {
+    font-size: 0.72rem;
+    padding: 6px 14px;
+    width: fit-content;
+  }
+
+  .flow-arrow {
+    flex: 0 0 24px;
+    width: 1px;
+    height: 24px;
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 25%, var(--color-text-muted)),
+      color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 70%, var(--color-text-muted)));
+    margin: -1px 0;
+  }
+
+  .flow-arrow::after {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: -3px;
+    border-top: 5px solid color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 70%, var(--color-text-muted));
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-bottom: none;
+  }
+
+  /* Wire/code blocks */
+  .wire-block {
+    font-size: 0.7rem;
+    padding: var(--space-sm) var(--space-md);
+    margin: var(--space-md) 0;
+  }
+
+  /* Callout */
+  .callout {
+    padding: var(--space-sm) var(--space-md);
+    margin: var(--space-md) 0;
+    font-size: 0.78rem;
+  }
+
+  /* Lifecycle: vertical on mobile - same arrow-rotation treatment as
+     the flow diagrams so the whole page reads consistently. */
+  .lifecycle {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: var(--space-md);
+    margin: var(--space-md) 0;
+  }
+
+  .lifecycle-state {
+    font-size: 0.72rem;
+    padding: 6px 14px 6px 10px;
+    width: fit-content;
+  }
+
+  .lifecycle-arrow {
+    flex: 0 0 20px;
+    width: 1px;
+    height: 20px;
+    background: var(--color-text-muted);
+    margin: -1px 0;
+  }
+
+  .lifecycle-arrow::after {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: -3px;
+    border-top: 5px solid var(--color-text-muted);
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-bottom: none;
+  }
+
+  .lifecycle-arrow[data-kind="or"] {
+    flex-basis: 16px;
+    height: 16px;
+    background: transparent;
+  }
+
+  .lifecycle-arrow[data-kind="or"]::before {
+    left: -6px;
+    right: -6px;
+    top: 50%;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    background: repeating-linear-gradient(90deg,
+      var(--color-text-muted) 0 3px,
+      transparent 3px 6px);
+    transform: none;
+  }
+
+  /* Resource table */
+  .resource-table {
+    font-size: 0.72rem;
+  }
+
+  .resource-table thead th {
+    font-size: 0.65rem;
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .resource-table tbody td {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 0.72rem;
+  }
+
+  .resource-table thead th:first-child {
+    width: auto;
+  }
+
+  .resource-table tbody td:first-child {
+    white-space: normal;
+  }
+
+  /* Resource notes: single column */
+  .resource-notes {
+    grid-template-columns: 1fr;
+  }
+
+  .resource-note .bi {
+    grid-template-columns: 1fr;
+  }
+
+  /* Footer */
+  .footer-cta {
+    font-size: 0.82rem;
+    padding: 10px 22px;
+  }
+}
+
+/* ═══════════ RESPONSIVE - SMALL PHONE ═══════════ */
+
+@media (max-width: 480px) {
+  /* Even tighter spacing */
+  .hero-title {
+    font-size: 1.5rem;
+  }
+
+  .nav-bar {
+    padding: var(--space-xs) var(--space-sm);
+    min-height: 42px;
+  }
+
+  .nav-logo-text {
+    font-size: 0.72rem;
+  }
+}
+
+/* ═══════════ SPEC CARDS ═══════════
+
+   Four-card grid summarising a hardware/spec dimension.  Same
+   editorial aesthetic as the rest: thin mono eyebrow, bold value,
+   mono sub-meta.  Each card gets a thin gold top rule so the group
+   reads as a matching set. */
+
+.spec-grid {
+  margin-top: var(--space-xl);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+}
+
+.spec-card {
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-top: 2px solid var(--color-text-accent);
+  border-radius: 6px;
+  transition: transform 0.2s var(--ease-out),
+              box-shadow 0.2s var(--ease-out);
+}
+
+.spec-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.spec-card-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.spec-card-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.spec-card-meta {
+  margin-top: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+}
+
+/* ═══════════ SCROLL REVEAL ═══════════
+
+   Defensive reveal: content is FULLY VISIBLE by default.  The JS
+   bootstrap adds `.js-on` to <html> as one of its first acts, which
+   then arms the opacity-0 starting state for `.reveal` elements.  If
+   JS fails to load (slow connection, third-party blocker, ad-blocker
+   that nukes /api/diag/listener and crashes the script) the content
+   still renders - never hide content behind a JS-only animation. */
+
+.reveal {
+  /* No initial hide: if JS doesn't run, this is a no-op. */
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+}
+
+.js-on .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.js-on .reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-on .reveal { opacity: 1; transform: none; transition: none; }
+  .hero-pulse-ring,
+  .pipeline-particle { animation: none; }
+}
+
+/* ═══════════ INLINE GLOSSARY LINKS ═══════════ */
+
+.gloss-link {
+  border-bottom: 1px dotted color-mix(in srgb, var(--color-text-accent) 50%, transparent);
+  color: inherit;
+  text-decoration: none;
+  cursor: help;
+}
+
+.gloss-link:hover {
+  color: var(--color-text-accent);
+  border-bottom-style: solid;
+}
+
+/* ═══════════ TERMINOLOGY (page-end glossary) ═══════════
+
+   Same editorial typography as the rest of the page.  Lives at the
+   end because it's a reference - but visually lands as part of the
+   document, not as an appendix.                                       */
+
+.glossary {
+  padding: var(--space-3xl) 0 var(--space-xl);
+  border-top: 1px solid var(--color-border-dim);
+  margin-top: var(--space-xl);
+}
+
+.glossary .section-inner {
+  max-width: 100%;
+}
+
+.glossary-header {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--space-xl);
+  align-items: baseline;
+  margin-bottom: var(--space-xl);
+}
+
+.glossary-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+}
+
+.glossary h2 {
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+
+.glossary-lede {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+  max-width: 60ch;
+}
+
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-md);
+}
+
+.glossary-item {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: var(--space-md);
+  align-items: baseline;
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border-dim);
+}
+
+.glossary-item dt {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-accent);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.glossary-item dd {
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.glossary-item dd .lang-ja {
+  display: block;
+  font-family: var(--font-ja);
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+body[data-lang="en"] .glossary-item dd .lang-ja,
+body[data-lang="ja"] .glossary-item dd .lang-en { display: none; }
+
+body[data-lang="ja"] .glossary-item dd .lang-ja {
+  display: block;
+  margin-top: 0;
+  font-family: var(--font-ja);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .glossary-header {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+}

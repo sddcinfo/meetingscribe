@@ -1,0 +1,51 @@
+[Unit]
+Description=Meeting Scribe remote desktop - physical seat0 capture (WebRTC source)
+Documentation=https://github.com/sddcinfo/meeting-scribe
+# The auth helper publishes the display + cookie this daemon reads; require it
+# and order after it.
+After=meeting-scribe-remote-physical-auth.service graphical.target
+Requires=meeting-scribe-remote-physical-auth.service
+# Single 1:1 desktop source: never run alongside the sandbox Xvfb source.
+Conflicts=meeting-scribe-remote-stream.service meeting-scribe-remote-x.service
+
+[Service]
+Type=simple
+# Unprivileged: holds only the copied cookie. A compromise of the WebRTC /
+# GStreamer / input path is ms-remote-impact, not root.
+User=ms-remote
+Group=ms-remote
+# video/render for /dev/nvidia* (NVENC). No input group: XTEST injects through
+# the X protocol, authorized by the copied cookie, not /dev/uinput.
+SupplementaryGroups=video render
+Environment=SCRIBE_REMOTE_PHYSICAL=1
+Environment=HOME=/var/lib/ms-remote
+Environment=XDG_RUNTIME_DIR=/run/ms-remote-physical-stream
+# Force a fresh in-process GStreamer plugin scan (same reliability combination
+# the sandbox unit uses for NVENC discovery) with a writable registry path.
+Environment=GST_REGISTRY_UPDATE=yes
+Environment=GST_REGISTRY_FORK=no
+Environment=XDG_CACHE_HOME=/var/cache/ms-remote-physical
+Environment=GST_REGISTRY=/var/cache/ms-remote-physical/gst-registry.bin
+RuntimeDirectory=ms-remote-physical-stream
+RuntimeDirectoryMode=0700
+CacheDirectory=ms-remote-physical
+CacheDirectoryMode=0700
+# Same loopback source credential as the sandbox unit (authorizes registering
+# as the desktop source, never a cookie/admin).
+LoadCredential=screen-source:/etc/meeting-scribe/screen-source.key
+# Block until the auth helper has published a seat0 display that answers.
+ExecStartPre=/usr/local/bin/meeting-scribe-remote-physical --wait-display
+ExecStart=/usr/local/bin/meeting-scribe-remote-physical
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+# NO PrivateTmp / NO JoinsNamespaceOf: must see the host /tmp/.X11-unix/X0.
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=graphical.target

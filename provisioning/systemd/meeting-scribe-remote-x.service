@@ -1,0 +1,42 @@
+[Unit]
+Description=Meeting Scribe remote desktop - headless X session (Xvfb + WM)
+Documentation=https://github.com/sddcinfo/meeting-scribe
+After=network.target
+# Starting the X session pulls in the WebRTC source daemon too.
+Wants=meeting-scribe-remote-stream.service
+
+[Service]
+Type=simple
+# Dedicated unprivileged account; NOT the operator. A compromise of the
+# browser-driven desktop therefore controls only this sandbox.
+User=ms-remote
+Group=ms-remote
+# video/render only, for /dev/nvidia* (NVENC). Nothing else - no input
+# group (XTEST injects through this user's own X server, not uinput).
+SupplementaryGroups=video render
+# Owns the shared display socket + Xauthority for the stream unit.
+RuntimeDirectory=meeting-scribe-remote
+RuntimeDirectoryMode=0700
+StateDirectory=ms-remote
+Environment=HOME=/var/lib/ms-remote
+Environment=XDG_RUNTIME_DIR=/run/meeting-scribe-remote
+Environment=DISPLAY=:99
+Environment=XAUTHORITY=/run/meeting-scribe-remote/Xauthority
+Environment=SCRIBE_REMOTE_RESOLUTION=1920x1080
+ExecStart=/usr/local/bin/meeting-scribe-remote-x
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+# Private /tmp isolates Xvfb's lock + X11 socket from the host /tmp, so a
+# stale /tmp/.X99-lock can never block startup. The stream unit shares
+# this namespace (JoinsNamespaceOf) to reach the display socket.
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

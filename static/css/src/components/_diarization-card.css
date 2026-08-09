@@ -1,0 +1,129 @@
+/* Meeting Scribe - Settings → Audio → "Speaker diarization (optional)".
+ *
+ * Layout for the optional pyannote add-on card: status line, write-only HF
+ * token row (input + validate button), per-model EULA list, and the
+ * add-models action. Reuses .settings-section / .settings-field /
+ * .settings-toggle-row + .btn-* primitives; only the token-row + status
+ * colours live here. All colours from --color-* tokens.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+#diarization-card .diar-status-line {
+  margin: 0 0 var(--space-sm);
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+#diarization-card .diar-token-row,
+#diarization-card .diar-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+#diarization-card .diar-token-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+#diarization-card .diar-eula-list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#diarization-card .diar-eula-item {
+  font-size: 0.72rem;
+  color: var(--color-warning);
+}
+#diarization-card .diar-eula-item a {
+  color: var(--color-text-accent);
+  margin-left: 6px;
+}
+
+#diarization-card .diar-token-status,
+#diarization-card .diar-enable-status,
+#diarization-card .diar-add-status {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+#diarization-card .ok {
+  color: var(--color-success);
+}
+#diarization-card .warn {
+  color: var(--color-warning);
+}
+#diarization-card .err {
+  color: var(--color-recording);
+}
+
+/* Live deploy/teardown progress - a thin indeterminate bar + status line,
+ * shown only while a helm enable/disable op runs (or to report its result).
+ * Restrained to match the settings panel; all colours from tokens. */
+#diarization-card .diar-enable-progress {
+  margin-top: var(--space-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#diarization-card .diar-enable-progress[hidden] {
+  display: none;
+}
+#diarization-card .diar-enable-progress .diar-enable-status {
+  margin: 0;
+}
+#diarization-card .diar-progress-track {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-bg-raised);
+}
+#diarization-card .diar-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-text-accent);
+  transform-origin: left center;
+}
+/* Running: an indeterminate sweep so the ~1-2 min helm op reads as active. */
+#diarization-card .diar-enable-progress.is-running .diar-progress-fill {
+  width: 40%;
+  animation: diar-indeterminate 1.4s ease-in-out infinite;
+}
+/* Terminal states: a full, static bar tinted by outcome. */
+#diarization-card .diar-enable-progress.is-done .diar-progress-fill {
+  width: 100%;
+  background: var(--color-success);
+}
+#diarization-card .diar-enable-progress.is-deferred .diar-progress-fill {
+  width: 100%;
+  background: var(--color-warning);
+}
+#diarization-card .diar-enable-progress.is-error .diar-progress-fill {
+  width: 100%;
+  background: var(--color-recording);
+}
+@keyframes diar-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.6);
+  }
+  50% {
+    transform: translateX(60%) scaleX(1);
+  }
+  100% {
+    transform: translateX(250%) scaleX(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #diarization-card .diar-enable-progress.is-running .diar-progress-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.65;
+  }
+}

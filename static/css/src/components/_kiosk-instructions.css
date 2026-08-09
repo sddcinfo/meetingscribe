@@ -1,0 +1,252 @@
+/* Meeting Scribe - HDMI kiosk SP325 control legend.
+ *
+ * Shown inside .kiosk-idle-splash (next to the meeting PIN) so people in
+ * the room learn how to drive the meeting from the speakerphone buttons
+ * when nothing is recording. Visibility is inherited from the splash
+ * cascade in _state.css - no rules here toggle display.
+ *
+ * The SP325 is drawn with CSS boxes only (no raster <img>, no inline-SVG
+ * text) to avoid the chromium-snap-wayland white-rectangle artifact that
+ * forced the Dell wordmark to be a plain <h1> (see _kiosk.css).
+ *
+ * Colors come from --color-kiosk-* tokens; font from --font-ui.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+@layer components {
+  /* Two-pane idle body: PIN block (left) + this control legend (right).
+   * justify-between on .kiosk-idle-splash keeps header top / tagline
+   * bottom; this row carries the middle. */
+  .kiosk-idle-main {
+    @apply relative flex flex-row flex-wrap items-center justify-center;
+    z-index: 1;
+    gap: clamp(28px, 5vw, 96px);
+    width: 100%;
+  }
+
+  /* In the two-pane layout the PIN no longer needs the full-screen
+   * 22vw size - shrink it so the legend fits beside it on 16:9. */
+  .kiosk-idle-main .kiosk-idle-splash-pin-value {
+    font-size: clamp(6rem, 13vw, 12rem);
+  }
+
+  .sp325-guide {
+    @apply relative flex flex-col;
+    z-index: 1;
+    gap: clamp(14px, 2vh, 26px);
+    max-width: min(46vw, 640px);
+    color: var(--color-text-dark, #f0efe8);
+    font-family: var(--font-ui);
+  }
+
+  .sp325-guide-heading {
+    @apply font-semibold uppercase;
+    font-size: clamp(0.8rem, 1vw, 1.05rem);
+    letter-spacing: 0.18em;
+    color: color-mix(in srgb, var(--color-kiosk-cyan) 85%, white 15%);
+  }
+
+  .sp325-guide-body {
+    @apply flex flex-row items-center;
+    gap: clamp(18px, 2.4vw, 40px);
+  }
+
+  /* CSS-drawn SP325 puck: rounded square with a circular grille and a
+   * row of soft button pills along the front edge. Purely decorative. */
+  .sp325-device {
+    @apply relative shrink-0 flex items-end justify-center;
+    width: clamp(150px, 13vw, 230px);
+    height: clamp(150px, 13vw, 230px);
+    padding: clamp(10px, 1vw, 16px);
+    border-radius: 22%;
+    background:
+      radial-gradient(circle at 50% 38%,
+        color-mix(in srgb, var(--color-kiosk-dell-blue) 18%, transparent) 0%,
+        transparent 60%),
+      linear-gradient(160deg,
+        color-mix(in srgb, white 10%, var(--color-kiosk-ink-rise)) 0%,
+        var(--color-kiosk-ink) 100%);
+    border: 1px solid color-mix(in srgb, var(--color-kiosk-cyan) 28%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 18px 48px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Circular speaker grille - concentric ring via repeating gradient. */
+  .sp325-device-grille {
+    @apply absolute;
+    top: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 58%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle at center,
+        color-mix(in srgb, var(--color-kiosk-cyan) 16%, transparent) 0 2px,
+        transparent 2px 6px);
+    opacity: 0.7;
+  }
+
+  .sp325-device-btns {
+    @apply relative flex flex-row items-center justify-center flex-wrap;
+    gap: 4px 6px;
+    width: 100%;
+  }
+
+  .sp325-dot {
+    @apply inline-flex items-center justify-center font-semibold uppercase;
+    font-size: clamp(0.42rem, 0.6vw, 0.6rem);
+    letter-spacing: 0.04em;
+    padding: 0.28em 0.5em;
+    border-radius: 999px;
+    color: var(--color-kiosk-ice);
+    background: color-mix(in srgb, var(--color-kiosk-dell-blue) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-kiosk-cyan) 35%, transparent);
+  }
+
+  .sp325-dot-teams {
+    color: var(--color-kiosk-ink);
+    background: color-mix(in srgb, var(--color-kiosk-cyan-pale) 85%, white);
+    border-color: var(--color-kiosk-cyan-pale);
+  }
+
+  /* Callout list: chip + description per button. */
+  .sp325-legend {
+    @apply flex flex-col;
+    gap: clamp(8px, 1.3vh, 16px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sp325-legend li {
+    @apply flex flex-row items-start;
+    gap: clamp(8px, 0.8vw, 14px);
+  }
+
+  .sp325-chip {
+    @apply inline-flex items-center justify-center shrink-0 font-semibold uppercase;
+    min-width: 3.4em;
+    padding: 0.3em 0.6em;
+    border-radius: 8px;
+    font-size: clamp(0.62rem, 0.78vw, 0.82rem);
+    letter-spacing: 0.06em;
+    color: var(--color-kiosk-ice);
+    background: color-mix(in srgb, var(--color-kiosk-dell-blue) 32%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-kiosk-cyan) 38%, transparent);
+  }
+
+  /* Teams chip mirrors the device's bright key so the eye links them. */
+  .sp325-chip-teams {
+    color: var(--color-kiosk-ink);
+    background: color-mix(in srgb, var(--color-kiosk-cyan-pale) 88%, white);
+    border-color: var(--color-kiosk-cyan-pale);
+  }
+
+  .sp325-legend-text {
+    font-size: clamp(0.78rem, 0.95vw, 1.02rem);
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .sp325-legend-text strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .sp325-led-legend {
+    @apply uppercase;
+    font-size: clamp(0.62rem, 0.72vw, 0.8rem);
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .sp325-led-legend span {
+    color: color-mix(in srgb, var(--color-kiosk-cyan) 80%, white 20%);
+  }
+
+  /* Narrow / portrait screens: stack PIN above the legend and let the
+   * device sit above its callouts. */
+  @media (max-width: 1100px) {
+    .sp325-guide {
+      max-width: min(86vw, 620px);
+    }
+    .sp325-guide-body {
+      @apply flex-col items-start;
+    }
+  }
+
+  /* ── Button-press toast (replaces spoken feedback) ──────────────── */
+  .kiosk-button-toast {
+    @apply fixed font-semibold;
+    z-index: 60;
+    left: 50%;
+    bottom: clamp(28px, 6vh, 64px);
+    transform: translateX(-50%) translateY(12px);
+    max-width: min(80vw, 640px);
+    padding: clamp(12px, 1.4vh, 18px) clamp(22px, 2.4vw, 36px);
+    border-radius: 14px;
+    font-family: var(--font-ui);
+    font-size: clamp(1rem, 1.5vw, 1.5rem);
+    letter-spacing: 0.01em;
+    text-align: center;
+    color: var(--color-kiosk-ink);
+    background: color-mix(in srgb, var(--color-kiosk-cyan-pale) 92%, white);
+    border: 1px solid color-mix(in srgb, var(--color-kiosk-cyan) 60%, white);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+  }
+
+  .kiosk-button-toast.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* rejected / failed presses get a warm error treatment. */
+  .kiosk-button-toast.is-error {
+    color: #fff;
+    background: color-mix(in srgb, #e0506a 88%, black);
+    border-color: color-mix(in srgb, #e0506a 60%, white);
+  }
+
+  /* ── Persistent "ephemeral / not saved" privacy badge ──────────── */
+  .kiosk-privacy-badge {
+    @apply fixed inline-flex items-center uppercase font-semibold;
+    z-index: 60;
+    top: clamp(18px, 3vh, 36px);
+    right: clamp(18px, 2.4vw, 44px);
+    gap: 0.5em;
+    padding: 0.45em 0.85em;
+    border-radius: 999px;
+    font-family: var(--font-ui);
+    font-size: clamp(0.62rem, 0.8vw, 0.85rem);
+    letter-spacing: 0.14em;
+    color: var(--color-kiosk-ice);
+    background: color-mix(in srgb, var(--color-kiosk-ink) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-kiosk-cyan) 45%, transparent);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Small pulsing dot before the badge text. */
+  .kiosk-privacy-badge::before {
+    content: "";
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--color-kiosk-cyan);
+    box-shadow: 0 0 10px var(--color-kiosk-cyan);
+    animation: kiosk-privacy-pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes kiosk-privacy-pulse {
+    0%, 100% { opacity: 0.5; }
+    50%      { opacity: 1; }
+  }
+}

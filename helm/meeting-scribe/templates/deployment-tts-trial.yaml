@@ -1,0 +1,98 @@
+{{- if .Values.ttsTrial.enabled }}
+# Side-by-side TTS candidate for model A/B trials (off by default). Renders a
+# second TTS pod on its own port so a challenger checkpoint can be benched
+# against the production deployment without touching it. NOT part of any
+# recipe: the trial model is pulled explicitly (sddc hf download), never by
+# gb10 pull-models, so the offline-cache closure stays adoption-gated.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-tts-trial
+  labels:
+    app.kubernetes.io/name: meeting-scribe
+    app.kubernetes.io/component: tts-trial
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: meeting-scribe
+      app.kubernetes.io/component: tts-trial
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: meeting-scribe
+        app.kubernetes.io/component: tts-trial
+    spec:
+      runtimeClassName: nvidia
+      containers:
+        - name: {{ .Release.Name }}-tts-trial
+          image: "{{ include "meeting-scribe.image" .Values.images.tts }}"
+          imagePullPolicy: {{ .Values.images.tts.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.ttsTrial.port }}
+              name: http
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-shared-env
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: TTS_PORT
+              value: {{ .Values.ttsTrial.port | quote }}
+            - name: TTS_MODEL
+              value: {{ .Values.ttsTrial.modelId | quote }}
+            - name: TTS_BACKEND
+              value: "faster"
+            - name: TTS_SERVER_SYNTH_TIMEOUT_S
+              value: "12"
+            - name: TTS_MAX_AUDIO_S
+              value: "12"
+            - name: TTS_MAX_AUDIO_BASE_S
+              value: "1.5"
+            - name: TTS_MAX_AUDIO_PER_CHAR_S
+              value: "0.22"
+            - name: TTS_EXIT_ON_FATAL
+              value: "1"
+            - name: TTS_FASTER_XVEC_ONLY
+              value: "1"
+            - name: TTS_FASTER_NON_STREAMING_MODE
+              value: "0"
+            - name: PYTORCH_CUDA_ALLOC_CONF
+              value: "max_split_size_mb:512,expandable_segments:True"
+          resources:
+            {{- toYaml .Values.ttsTrial.resources | nindent 12 }}
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /root/.cache/huggingface
+            - name: shm
+              mountPath: /dev/shm
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.ttsTrial.port }}
+            initialDelaySeconds: 180
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.ttsTrial.port }}
+            initialDelaySeconds: 180
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 6
+          restartPolicy: Always
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: {{ .Values.huggingface.hostPath }}
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}
+{{- end }}

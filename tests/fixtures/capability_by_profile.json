@@ -1,0 +1,37 @@
+{
+  "_comment": "Frozen capability invariants per host profile. 'always' must be permitted; 'never' must be refused even when every probe binary is present on PATH. This is the regression guard for the immutable-identity rule: a non-appliance host can never acquire an appliance-only capability (wifi_ap / dell_identity / mdns). Probed caps (networkmanager/pipewire/bluez/container_stats/sddc_cli/nvidia_smi) on linux-server depend on installed binaries and are asserted separately by permitted_by_profile, so they sit in neither list here.",
+  "gb10": {
+    "always": [
+      "wifi_ap",
+      "networkmanager",
+      "pipewire",
+      "bluez",
+      "k3s",
+      "dell_identity",
+      "mdns",
+      "container_stats",
+      "sddc_cli",
+      "nvidia_smi"
+    ],
+    "never": []
+  },
+  "linux-server": {
+    "always": ["k3s"],
+    "never": ["wifi_ap", "dell_identity", "mdns"]
+  },
+  "macos": {
+    "always": [],
+    "never": [
+      "wifi_ap",
+      "networkmanager",
+      "pipewire",
+      "bluez",
+      "k3s",
+      "dell_identity",
+      "mdns",
+      "container_stats",
+      "sddc_cli",
+      "nvidia_smi"
+    ]
+  }
+}

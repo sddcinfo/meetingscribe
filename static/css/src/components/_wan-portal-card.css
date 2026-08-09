@@ -1,0 +1,92 @@
+/* Meeting Scribe - captive-portal sign-in (WAN card, net-daemon :4443).
+ *
+ * The "Captive portal sign-in" disclosure inside the WAN card: portal-type
+ * select, optional generic-form origin field, write-only credential inputs,
+ * and the save / sign-in / delete actions. Credentials are never rendered
+ * back - only a stored/not-stored meta is shown. Reuses .wan-disclosure /
+ * .wan-add-row / .btn-* from _wan-card.css + _buttons.css; only the portal-
+ * specific layout lives here. All colours from --color-* tokens.
+ */
+
+@reference "tailwindcss";
+@import "../lib/tokens.css";
+
+.wan-portal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* At-a-glance saved indicator on the (often collapsed) disclosure summary. */
+.wan-portal-meta[data-saved="1"] {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.wan-portal-target {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+.wan-portal-empty {
+  color: var(--color-text-muted);
+}
+
+.wan-portal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.wan-portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.wan-portal-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.wan-portal-origin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wan-portal-hint,
+.wan-portal-note {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+.wan-portal-note {
+  color: color-mix(in srgb, var(--color-warning) 70%, var(--color-text-muted));
+}
+
+/* The credential inputs reuse .wan-add-row's responsive 2-up grid. The
+ * password field gets a monospace face so a typed (not shown-back) value
+ * is legible while entering. */
+.wan-portal-pass-input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.wan-portal-status {
+  margin: 0;
+  font-size: 0.72rem;
+  min-height: 1em;
+  color: var(--color-text-secondary);
+}
+.wan-portal-status.ok {
+  color: var(--color-success);
+}
+.wan-portal-status.warn {
+  color: var(--color-warning);
+}
+.wan-portal-status.err {
+  color: var(--color-recording);
+}

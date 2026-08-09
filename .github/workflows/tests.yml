@@ -1,0 +1,201 @@
+name: Tests & Lint
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+      - run: pip install ruff
+      - run: ruff check src/ tests/
+      - run: ruff format --check src/ tests/
+      - run: python scripts/check_secrets.py
+      # Whole-repo style validators - used to live in the local
+      # ``.githooks/pre-commit`` only. Promoting to CI keeps them
+      # enforced after the two-stage split that moved them off
+      # the per-commit hook (where they were blocking unrelated
+      # one-file commits on pre-existing tech debt).
+      - run: python scripts/check_ui_style.py
+      - run: python scripts/validate_how_it_works.py
+      # CI / local parity (2026-05-28): these three validators have
+      # been in ``scripts/ci_local.py``'s lint lane but were missing
+      # from CI, so a local-green push could fail on PR if a regression
+      # landed via a path that skipped pre-push (e.g. GitHub web edit).
+      - run: python scripts/check_innerhtml_xss.py
+      - run: python scripts/check_ephemeral_resolver.py
+      - run: python scripts/validate_hardware_scaling.py
+      # Tailwind v4 build freshness gate. The standalone CLI binary is
+      # cached by pinned version, so only the first run on a fresh
+      # cache pays the ~120 MB download cost. `--mode check` writes a
+      # candidate build to a temp dir and byte-compares against the
+      # committed static/css/dist/* and HTML cache-bust ?v= stamps -
+      # never mutates the worktree. Fails if committed artifacts are
+      # stale relative to source.
+      - name: Tailwind binary cache
+        uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tailwindcss-${{ runner.os }}-${{ runner.arch }}-v4.3.0
+      - name: Install Tailwind v4 binary (cached after first run)
+        run: python scripts/install_tailwind.py
+      - name: CSS build freshness check
+        run: python scripts/build_css.py --mode check
+      # index.html is authored as fragments under static/index/ and built into
+      # static/dist/index.html. Trips iff the committed built file diverges from
+      # a fresh concat of the fragments (the app.css ?v= stamp is masked).
+      - name: index.html build freshness check
+        run: python scripts/build_html.py --mode check
+      # House line-count ceiling (vendored, stdlib-only). Fails if any
+      # hand-authored code file exceeds the limit; dist/ build artifacts are
+      # excluded. No allowlist / grandfathering.
+      - name: File-size ceiling (<=1000 lines)
+        run: python tools/check_file_ceiling.py .
+
+  # Smoke lane - every push + PR. Target: ≤ 3 min.
+  # Pure unit tests + JS unit suite. Markers `integration` and `browser`
+  # are excluded by default via pyproject.toml `addopts`.
+  # Runs in parallel with `lint` (lint is fast enough that any breakage
+  # surfaces before this finishes).
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install age (so the secret_store real-crypto tests run, not skip)
+        run: sudo apt-get update && sudo apt-get install -y age
+      - run: pip install -e ".[dev]"
+      - name: Marker-orphan check
+        run: python scripts/hooks/check_marker_orphans.py
+      - name: Scrubbed-fixture check
+        run: python scripts/hooks/check_scrubbed_fixtures.py
+      - name: Pytest unit suite + coverage gate
+        # Race-sensitive tests under xdist auto-parallel are tagged
+        # ``@pytest.mark.serial`` (see scripts/_test_markers.py +
+        # tests/test_concurrent_settings_write.py +
+        # tests/test_recovery_supervisor.py::test_probe_fail_then_success_with_auto_recreate).
+        # ``run_coverage_gate.py`` runs the parallel-safe slice first
+        # (``-m "not serial and ..."``) then appends the serial-only
+        # slice (``-m "serial and ..."``) under ``--cov-append``, so the
+        # coverage TOTAL is the union of both passes. Floor pinned in
+        # `.ci/coverage-floor` - single source of truth, no
+        # `--cov-fail-under=NN` scattered across this workflow.
+        run: python scripts/run_coverage_gate.py
+      - name: JS unit suite
+        # `node --test <dir>` only walks for *.test.js/cjs/mjs in some
+        # versions; pass an explicit glob so we get every .test.mjs
+        # without depending on Node's directory-walk behavior.
+        run: node --test tests/js/*.test.mjs
+      # NOTE: `preflight --mode=demo` is intentionally NOT run here. Its
+      # phase2 backend-health check dials the live k3s ASR/TTS/diar/translate
+      # services, which a GitHub runner does not have (ConnectTimeout -> fail).
+      # It runs in the on-box `ci_local.py --full` gate where the stack exists.
+
+  # Security lane - every push + PR. Catches known CVEs in the resolved
+  # dep tree at PR time, before the weekly Dependabot batch surfaces.
+  # Hard-fails on HIGH+ severity in pip OR npm. Soft-warns on moderate
+  # (don't block the queue on every quarterly minor advisory).
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]" pip-audit
+      - name: pip-audit (any advisory fails the build)
+        # pip-audit exits non-zero on ANY known advisory in the resolved
+        # tree; there is no severity threshold. The Dependabot weekly run
+        # (.github/dependabot.yml) is the patching mechanism - this lane
+        # is the gate that keeps a vulnerable tree from merging into dev
+        # while a Dependabot PR is still open.
+        #
+        # Suppressions AUDITED 2026-06-22 against an unfiltered pip-audit: every
+        # --ignore-vuln below still matches a LIVE finding. This pass removed ~16
+        # stale entries that no longer fired (pip CVE-2026-3219/-6357/PYSEC-2026-196,
+        # paramiko CVE-2026-44405, urllib3 CVE-2026-44432/-44431, 10 superseded
+        # torch CVEs). Keep this list == the live set: on every dep bump, re-run
+        # the unfiltered scan and delete anything that no longer matches.
+        #
+        # - CVE-2025-3000 (alias GHSA-rrmf-rvhw-rf47): torch 2.11.0 (shipped core
+        #   dep), LOCAL-access only, NO upstream fix. Drop when torch ships a fix.
+        # - GHSA-6v7p-g79w-8964: msgpack 1.1.2, pulled only by pip-audit's own
+        #   chain (-> cachecontrol -> msgpack), never shipped; fix 1.2.1 pending tooling.
+        # - CVE-2026-0994 (protobuf DoS), CVE-2026-1839 + PYSEC-2025-217
+        #   (transformers RCE, no fix), CVE-2026-4372 + PYSEC-2026-2290
+        #   (transformers, fix only in 5.3.0 / 5.5.0): only in the `bench` extra
+        #   (unbabel-comet), never shipped (appliance is transformers-free).
+        #   transformers 5.x fixes blocked by comet's <5 pin.
+        # - PYSEC-2026-3447: setuptools build-time tooling, not in the runtime
+        #   lock, never imported by the shipped appliance.
+        # pillow was bumped 12.2.0 -> 12.3.0 (fixes its CVEs), not suppressed.
+        run: pip-audit --strict --vulnerability-service osv --ignore-vuln=CVE-2025-3000 --ignore-vuln=GHSA-6v7p-g79w-8964 --ignore-vuln=CVE-2026-0994 --ignore-vuln=CVE-2026-1839 --ignore-vuln=PYSEC-2025-217 --ignore-vuln=CVE-2026-4372 --ignore-vuln=PYSEC-2026-2290 --ignore-vuln=PYSEC-2026-3447 --ignore-vuln=PYSEC-2026-196 --ignore-vuln=PYSEC-2026-1796 --ignore-vuln=PYSEC-2026-2875 --ignore-vuln=PYSEC-2026-2876
+      - name: npm audit overlay (moderate+ fails the build)
+        # The overlay/ tree (Electron shell) is gitignored, so a clean checkout
+        # (CI, and the wipe-republished public mirror) has no overlay directory.
+        # Skip cleanly when it is absent instead of failing to cd into it; audit
+        # only when a real overlay tree is present. Tightened to moderate so
+        # non-critical advisories also block; the tree is small so noise is bounded.
+        run: |
+          if [ ! -d overlay ]; then
+            echo "no overlay/ tree in this checkout - skipping npm audit"
+            exit 0
+          fi
+          cd overlay
+          if [ -f package-lock.json ]; then
+            npm audit --audit-level=moderate --omit=dev
+          else
+            npm install --package-lock-only
+            npm audit --audit-level=moderate --omit=dev
+          fi
+
+  # Browser lane - promoted to a BLOCKING per-push / PR gate so frontend
+  # regressions (popout SPA, settings panel, visual-regression snapshots) are
+  # caught at PR time. Mirrors ci_local.py's browser-smoke lane; the heavier
+  # mobile/visual full sweep runs on the GB10 via `ci_local.py --full` (it needs
+  # a PNG visual baseline, so it does not run on GitHub). ~3 min incl. the
+  # chromium/webkit download.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]"
+      - run: playwright install --with-deps chromium webkit
+      - name: Playwright browser smoke
+        # `not visual`: the byte-size screenshot baselines are rendering-env
+        # coupled and only pass on-box (ci_local --full); the boot smokes
+        # (no-runtime-error) are portable and run here.
+        run: PYTHONPATH=src pytest tests/browser/ -v --tb=short -m "browser and not visual"
+
+  # The heavy, env-coupled lanes (integration suite, full mobile/WebKit/visual
+  # browser sweep, stateful + replay) need live GPU/backends and a PNG visual
+  # baseline, so they do NOT run on GitHub runners (they always failed there).
+  # They run on the GB10 via `scripts/ci_local.py --full` and the pre-push hook.

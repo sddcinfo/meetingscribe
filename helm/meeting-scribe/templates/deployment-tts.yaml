@@ -1,0 +1,149 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meeting-scribe.tts.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.tts.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.tts.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.tts.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "meeting-scribe.tts.selectorLabels" . | nindent 8 }}
+      {{- with .Values.tts.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      runtimeClassName: nvidia
+      initContainers:
+        # Gate startup until cuBLAS can actually run a GEMM. After a host
+        # reboot the NVIDIA driver can answer nvidia-smi and allow cudaMemcpy
+        # (so the model "loads on cuda") while cuBLAS GEMM kernels still fail
+        # with CUBLAS_STATUS_INTERNAL_ERROR; a long-lived server then caches
+        # that poisoned CUDA context and every request fails until the pod is
+        # recreated. A real matmul here holds the pod in Init until the GPU is
+        # genuinely compute-ready. A plain nvidia-smi probe is NOT enough: it
+        # passes while cuBLAS still fails.
+        - name: cuda-ready
+          image: "{{ include "meeting-scribe.image" .Values.images.tts }}"
+          imagePullPolicy: {{ .Values.images.tts.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Waiting for CUDA cuBLAS to be ready..."
+              until python3 -c "import torch; assert torch.cuda.device_count() > 0; a=torch.randn(1024,1024,device='cuda'); (a@a).sum().item(); torch.cuda.synchronize(); del a; torch.cuda.empty_cache()" >/dev/null 2>&1; do
+                echo "  cuBLAS not ready yet, sleeping 5s..."
+                sleep 5
+              done
+              echo "CUDA cuBLAS ready."
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DISABLE_REQUIRE
+              value: "1"
+      containers:
+        - name: {{ include "meeting-scribe.tts.fullname" . }}
+          image: "{{ include "meeting-scribe.image" .Values.images.tts }}"
+          imagePullPolicy: {{ .Values.images.tts.pullPolicy }}
+          ports:
+            - containerPort: 8002
+              name: http
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-shared-env
+            {{- if .Values.pyannote.enabled }}
+            - secretRef:
+                name: {{ .Release.Name }}-hf-token
+            {{- end }}
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: TTS_PORT
+              value: "8002"
+            - name: TTS_MODEL
+              value: "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+            - name: TTS_BACKEND
+              value: "faster"
+            - name: TTS_SERVER_SYNTH_TIMEOUT_S
+              value: "12"
+            - name: TTS_MAX_AUDIO_S
+              value: "12"
+            - name: TTS_MAX_AUDIO_BASE_S
+              value: "1.5"
+            - name: TTS_MAX_AUDIO_PER_CHAR_S
+              value: "0.22"
+            - name: TTS_EXIT_ON_FATAL
+              value: "1"
+            - name: TTS_FASTER_XVEC_ONLY
+              value: "1"
+            - name: TTS_FASTER_NON_STREAMING_MODE
+              value: "0"
+            - name: PYTORCH_CUDA_ALLOC_CONF
+              value: "max_split_size_mb:512,expandable_segments:True"
+          {{- with .Values.demo.inject }}
+            {{- if .ttsUnhealthy }}
+            - name: DEMO_TTS_UNHEALTHY
+              value: "true"
+            {{- end }}
+            {{- if .asrOom }}
+            - name: DEMO_ASR_OOM
+              value: "true"
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.tts.resources | nindent 12 }}
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /root/.cache/huggingface
+            - name: shm
+              mountPath: /dev/shm
+          # Deep startup gate: /health/startup runs a real cuBLAS GEMM (the same
+          # op the cuda-ready initContainer waits on), so a pod that came back
+          # after a reboot with a poisoned CUDA context (shallow /health still
+          # 200, every synthesis failing) fails the probe and the kubelet
+          # restarts the container, re-running the init gate, instead of leaving
+          # it Ready. Wired only here, not on liveness/readiness, so the GEMM
+          # does not run on every live tick. Extra-generous failureThreshold for
+          # the heavier cold TTS model load (90 x 10s = 15 min).
+          {{- if .Values.tts.startupProbeEnabled }}
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: 8002
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: {{ if .Values.tts.startupProbeEnabled }}0{{ else }}180{{ end }}
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: {{ if .Values.tts.startupProbeEnabled }}0{{ else }}180{{ end }}
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 6
+          restartPolicy: Always
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: {{ .Values.huggingface.hostPath }}
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}

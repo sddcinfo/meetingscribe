@@ -1,0 +1,512 @@
+/* ═══════════ PIPELINE OVERVIEW ═══════════ */
+
+.pipeline-overview {
+  position: relative;
+  padding: var(--space-xl) 0 var(--space-md);
+}
+
+.pipeline-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding-left: 28px;
+}
+
+.pipeline-line {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  bottom: 28px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--color-text-accent), color-mix(in srgb, var(--color-text-accent) 30%, transparent));
+  transform: translateX(-50%);
+  z-index: 0;
+}
+
+.pipeline-particle {
+  position: absolute;
+  left: 28px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-text-accent);
+  transform: translateX(-50%);
+  animation: particle-flow 4s linear infinite;
+  opacity: 0;
+  z-index: 1;
+}
+
+.pipeline-particle:nth-child(2) { animation-delay: 1.33s; }
+.pipeline-particle:nth-child(3) { animation-delay: 2.66s; }
+
+@keyframes particle-flow {
+  0%   { top: 28px;  opacity: 0; }
+  3%   { opacity: 0.9; }
+  97%  { opacity: 0.9; }
+  100% { top: calc(100% - 28px); opacity: 0; }
+}
+
+.pipeline-node-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  position: relative;
+  z-index: 2;
+  padding: var(--space-sm) 0;
+}
+
+.pipeline-node-group:nth-child(even) {
+  flex-direction: row;
+}
+
+.pipeline-node {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  border: 2px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.pipeline-node svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  color: var(--color-text-muted);
+  transition: color 0.4s var(--ease-out);
+}
+
+.pipeline-node.active {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--node-color, var(--color-text-accent)) 12%, transparent),
+              0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.pipeline-node.active svg { color: var(--node-color, var(--color-text-accent)); }
+
+.pipeline-node[data-stage="audio"]       { --node-color: var(--color-speaker-1); }
+.pipeline-node[data-stage="asr"]         { --node-color: var(--color-speaker-2); }
+.pipeline-node[data-stage="translation"] { --node-color: var(--color-speaker-3); }
+.pipeline-node[data-stage="speaker"]     { --node-color: var(--color-speaker-4); }
+.pipeline-node[data-stage="tts"]         { --node-color: #b52d2d; }
+.pipeline-node[data-stage="display"]     { --node-color: var(--color-text-accent); }
+
+/* Stage palette extensions for sibling editorial pages - these
+   names are not in the audio pipeline but get the same coloured-
+   node treatment on the benchmarking + hardware-scaling pages. */
+.pipeline-node[data-stage="quality"]     { --node-color: var(--color-speaker-3); }
+.pipeline-node[data-stage="perf"]        { --node-color: var(--color-speaker-2); }
+.pipeline-node[data-stage="refinement"]  { --node-color: var(--color-speaker-4); }
+.pipeline-node[data-stage="desk"]        { --node-color: var(--color-speaker-1); }
+.pipeline-node[data-stage="rack"]        { --node-color: var(--color-speaker-2); }
+.pipeline-node[data-stage="factory"]     { --node-color: var(--color-speaker-3); }
+
+.pipeline-node.active { border-color: var(--node-color, var(--color-text-accent)); }
+
+.pipeline-node-info {
+  text-align: left;
+  min-width: 160px;
+}
+
+.pipeline-node-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pipeline-node-sub {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ═══════════ PIPELINE DETAIL STAGES ═══════════ */
+
+.stage {
+  padding: var(--space-lg) 0;
+}
+
+.stage-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 10px;
+  padding: var(--space-lg) var(--space-xl);
+  border-left: 3px solid var(--stage-color, var(--color-border));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+}
+
+.stage[data-stage="audio"]       { --stage-color: var(--color-speaker-1); }
+.stage[data-stage="asr"]         { --stage-color: var(--color-speaker-2); }
+.stage[data-stage="translation"] { --stage-color: var(--color-speaker-3); }
+.stage[data-stage="speaker"]     { --stage-color: var(--color-speaker-4); }
+.stage[data-stage="tts"]         { --stage-color: #b52d2d; }
+.stage[data-stage="display"]     { --stage-color: var(--color-text-accent); }
+/* Stage palette extensions (see pipeline-node block above). */
+.stage[data-stage="quality"]     { --stage-color: var(--color-speaker-3); }
+.stage[data-stage="perf"]        { --stage-color: var(--color-speaker-2); }
+.stage[data-stage="refinement"]  { --stage-color: var(--color-speaker-4); }
+.stage[data-stage="desk"]        { --stage-color: var(--color-speaker-1); }
+.stage[data-stage="rack"]        { --stage-color: var(--color-speaker-2); }
+.stage[data-stage="factory"]     { --stage-color: var(--color-speaker-3); }
+
+.stage-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.stage-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--stage-color, var(--color-text-accent));
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stage-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.stage-body {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  line-height: 1.75;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm) var(--space-xl);
+}
+
+/* Non-bilingual elements span full width */
+.stage-body > .flow,
+.stage-body > .wire-block,
+.stage-body > .lifecycle,
+.stage-body > .callout {
+  grid-column: 1 / -1;
+}
+
+/* .bi inside stage-body: use subgrid to inherit columns */
+.stage-body > .bi {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  gap: 0 var(--space-xl);
+  margin-bottom: 0;
+}
+
+.stage-body strong {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+/* Single-language: stage-body collapses to 1 column */
+body[data-lang="en"] .stage-body,
+body[data-lang="ja"] .stage-body {
+  grid-template-columns: 1fr;
+}
+
+body[data-lang="en"] .stage-body > .bi,
+body[data-lang="ja"] .stage-body > .bi {
+  grid-template-columns: 1fr;
+}
+
+/* ═══════════ FLOW DIAGRAM (per-stage pipeline) ═══════════
+
+   Same schematic vocabulary as the architecture topology: subtle
+   engineered panel, mono pills with the stage-colour as a bottom
+   accent, CSS-drawn connector lines (no text arrows), hover lift.
+   The `.flow` element sits inside a `.stage` so it inherits the
+   stage-colour via --stage-color.  Standalone uses (e.g. the
+   network-access section) fall back to --text-accent.            */
+
+.flow {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+  row-gap: var(--space-sm);
+  /* Size the panel to its content (no big void of panel beside a
+     short pipeline) and centre that fitted panel in the card.
+     max-width: 100% caps at the card width so a long pipeline can
+     still wrap onto multiple rows when there isn't room for one
+     line. */
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-lg) auto;
+  padding: var(--space-lg) var(--space-xl);
+  background:
+    linear-gradient(180deg, var(--color-bg-surface), var(--color-bg-raised));
+  border: 1px solid var(--color-border-dim);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Faint engineering grid behind the flow - matches the topology. */
+.flow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--color-border-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-dim) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.flow-node {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 7px 14px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-bottom: 2px solid var(--stage-color, var(--color-text-accent));
+  border-radius: 5px;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  transition: transform 0.2s var(--ease-out),
+              box-shadow 0.2s var(--ease-out);
+}
+
+.flow-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 18%, transparent);
+}
+
+/* The arrow becomes a CSS-drawn connector line + arrowhead - no
+   typographic "→" characters anywhere.  Hides the original text via
+   `font-size: 0` on the parent span so the HTML can stay unchanged
+   across stages. */
+.flow-arrow {
+  position: relative;
+  flex: 0 0 36px;
+  align-self: center;
+  height: 1px;
+  font-size: 0;
+  color: transparent;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 25%, var(--color-text-muted)),
+    color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 70%, var(--color-text-muted)));
+  z-index: 2;
+  margin: 0 -1px;
+}
+
+.flow-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 0;
+  height: 0;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  border-left: 5px solid color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 70%, var(--color-text-muted));
+}
+
+/* Wire format / code blocks */
+.wire-block {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border-dim);
+  border-radius: 6px;
+  padding: var(--space-md) var(--space-lg);
+  margin: var(--space-lg) 0;
+  line-height: 1.7;
+  overflow-x: auto;
+  color: var(--color-text-secondary);
+}
+
+.wire-block .hl {
+  color: var(--color-text-accent);
+  font-weight: 500;
+}
+
+.wire-block .cm {
+  color: var(--color-text-muted);
+}
+
+/* Callout box */
+.callout {
+  margin: var(--space-lg) 0;
+  padding: var(--space-md) var(--space-lg);
+  background: color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 5%, var(--color-bg-surface));
+  border: 1px solid color-mix(in srgb, var(--stage-color, var(--color-text-accent)) 20%, var(--color-border-dim));
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.callout-title {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  margin-bottom: var(--space-xs);
+}
+
+/* Translation lifecycle - same schematic vocabulary as .flow so the
+   stage reads as one continuous document rather than three competing
+   diagram styles.  Each state is a pill with a state-colour dot;
+   arrows are the same CSS-drawn connector lines. */
+.lifecycle {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+  row-gap: var(--space-sm);
+  margin: var(--space-lg) 0;
+  padding: var(--space-lg) var(--space-lg);
+  background:
+    linear-gradient(180deg, var(--color-bg-surface), var(--color-bg-raised));
+  border: 1px solid var(--color-border-dim);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.lifecycle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--color-border-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-dim) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.lifecycle-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-dim);
+  border-bottom: 2px solid var(--state-color, var(--color-text-muted));
+  border-radius: 5px;
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.lifecycle-state:hover { transform: translateY(-2px); }
+
+.lifecycle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--state-color, var(--color-text-muted));
+}
+
+.lifecycle-state:has(.pending)     { --state-color: var(--color-warning); }
+.lifecycle-state:has(.in-progress) { --state-color: var(--color-speaker-2); }
+.lifecycle-state:has(.done)        { --state-color: var(--color-success); }
+.lifecycle-state:has(.failed)      { --state-color: var(--color-recording); }
+.lifecycle-state:has(.skipped)     { --state-color: var(--color-text-muted); }
+
+.lifecycle-dot.pending    { animation: dot-pulse 1.5s ease infinite; }
+.lifecycle-dot.in-progress { animation: bar-pulse 1s var(--ease-out) infinite; }
+
+/* Connector line between lifecycle states - same visual as .flow-arrow,
+   minus the stage-colour gradient (lifecycle transitions are
+   state-flavoured, not stage-flavoured). */
+.lifecycle-arrow {
+  position: relative;
+  flex: 0 0 28px;
+  align-self: center;
+  height: 1px;
+  font-size: 0;
+  color: transparent;
+  background: var(--color-text-muted);
+  z-index: 2;
+  margin: 0 -1px;
+}
+
+.lifecycle-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 0;
+  height: 0;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  border-left: 5px solid var(--color-text-muted);
+}
+
+/* The "/" separator between terminal states (done/failed/skipped)
+   gets rendered as a vertical tick so it still reads as "or" without
+   re-using the arrow glyph. */
+.lifecycle-arrow[data-kind="or"] {
+  flex-basis: 20px;
+  background: transparent;
+}
+
+.lifecycle-arrow[data-kind="or"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  bottom: -6px;
+  transform: translateX(-50%);
+  width: 1px;
+  background:
+    repeating-linear-gradient(180deg,
+      var(--color-text-muted) 0 3px,
+      transparent 3px 6px);
+}
+
+.lifecycle-arrow[data-kind="or"]::after { display: none; }
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+@keyframes bar-pulse {
+  0%   { transform: scaleX(0.6); opacity: 0.6; }
+  50%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(0.6); opacity: 0.6; }
+}
+
+/* Inline metric */
+.metric-inline {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-accent);
+  font-weight: 500;
+}
+

@@ -1,0 +1,13 @@
+{{- if .Values.pdb.vllmAsr.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "meeting-scribe.vllmAsr.fullname" . }}
+  labels:
+    {{- include "meeting-scribe.vllmAsr.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.vllmAsr.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "meeting-scribe.vllmAsr.selectorLabels" . | nindent 6 }}
+{{- end }}

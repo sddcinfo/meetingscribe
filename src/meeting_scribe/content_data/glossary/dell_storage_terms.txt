@@ -1,0 +1,149 @@
+# Dell / storage / SAN domain vocabulary. Canonical spellings for the opt-in,
+# profile-scoped Dell glossary (NOT a global normalizer). One canonical term per
+# line; '#' starts a comment. Casing is load-bearing: these are the exact forms
+# we want a transcript to settle on (e.g. "PowerStore", "OneFS", "iDRAC",
+# "CLARiiON", "XtremIO"). Per-meeting model numbers (R770, F710, DD9900, ...)
+# belong in the per-meeting glossary sidecar, not in this shared list.
+
+# --- Primary storage (current) ---
+PowerStore
+PowerStoreOS
+PowerMax
+PowerMaxOS
+SRDF
+PowerScale
+OneFS
+PowerFlex
+Unity XT
+PowerVault
+metro node
+VPLEX
+RecoverPoint
+
+# --- Object / unstructured ---
+ECS
+ObjectScale
+
+# --- Data protection / backup ---
+PowerProtect
+PowerProtect Data Manager
+PowerProtect DD
+Data Domain
+DDVE
+DD Boost
+Avamar
+NetWorker
+PowerProtect Cyber Recovery
+CyberSense
+AppSync
+
+# --- Compute / HCI / converged ---
+PowerEdge
+VxRail
+VxBlock
+
+# --- Networking ---
+PowerSwitch
+SmartFabric
+SmartFabric OS10
+Connectrix
+Connectrix B-Series
+Connectrix MDS Series
+
+# --- Management / lifecycle / software ---
+Unisphere
+CloudIQ
+APEX AIOps
+PowerPath
+OpenManage
+OpenManage Enterprise
+iDRAC
+Lifecycle Controller
+RACADM
+Redfish
+SupportAssist
+Storage Resource Manager
+
+# --- APEX (as-a-service / multicloud) ---
+APEX
+APEX Block Storage
+APEX File Storage
+APEX Data Storage Services
+APEX Navigator
+APEX Cloud Platform
+
+# --- AI infrastructure ---
+Dell AI Factory
+Integrated Rack 5000
+Project Lightning
+PowerEdge XE9680
+PowerEdge XE9712
+
+# --- Legacy names still spoken in meetings ---
+Symmetrix
+VMAX
+VNX
+VNXe
+CLARiiON
+Isilon
+ScaleIO
+VxFlex
+Compellent
+EqualLogic
+Centera
+XtremIO
+SourceOne
+Vblock
+
+# --- Storage protocols / general ---
+NAS
+SAN
+NVMe
+NVMe-oF
+NVMe/FC
+NVMe/TCP
+NFS
+SMB
+iSCSI
+RAID
+IOPS
+vVols
+RoCE
+unified storage
+
+# --- Fibre Channel / SAN networking ---
+Fibre Channel
+FC
+FCoE
+FCP
+FICON
+WWN
+WWNN
+WWPN
+NPIV
+NPV
+VSAN
+zoning
+zoneset
+fabric
+ISL
+HBA
+CNA
+LUN
+LUN masking
+MPIO
+multipathing
+FLOGI
+PLOGI
+RSCN
+Name Server
+Brocade
+Cisco MDS
+initiator
+target
+BB credits
+ALUA
+FCID
+N_Port
+F_Port
+E_Port

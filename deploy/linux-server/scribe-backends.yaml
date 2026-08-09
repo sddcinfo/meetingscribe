@@ -1,0 +1,151 @@
+# meeting-scribe GPU backends for a linux-server host (amd-gaming), k3s-native.
+#
+# Serving is k3s only (no podman): these are the ASR + translation vLLM
+# backends that the host-run scribe-app dials. Pinned ClusterIPs in this
+# cluster's 10.43/16 CIDR mirror the GB10 cluster_ips.py pattern so the
+# host-side app has a stable address (a host reaches ClusterIPs via kube-proxy).
+# TTS and diarization are intentionally absent on a 12 GB card.
+#
+# GPU: runtimeClassName nvidia (passthrough, same as the aidp deploys on this
+# box), NVIDIA_VISIBLE_DEVICES=all. Recreate strategy so a rollout never runs
+# two GPU replicas at once on the single 3080 Ti. Mode-exclusive with aidp
+# (aidp GPU deploys stay parked at 0 while these run).
+#
+# The ASR image is built locally for x86/sm_86 and imported into k3s
+# containerd (see deploy/linux-server/README); imagePullPolicy Never. The
+# translate image is stock upstream and pulls normally.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: meeting-scribe
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scribe-asr
+  namespace: meeting-scribe
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: scribe-asr
+  template:
+    metadata:
+      labels:
+        app: scribe-asr
+        meeting-scribe.sddc.info/gpu: "true"
+    spec:
+      runtimeClassName: nvidia
+      containers:
+        - name: vllm
+          image: localhost/scribe-vllm-asr-x86:spike
+          imagePullPolicy: Never
+          args:
+            - "--model"
+            - "Qwen/Qwen3-ASR-1.7B"
+            - "--revision"
+            - "7278e1e70fe206f11671096ffdd38061171dd6e5"
+            - "--gpu-memory-utilization"
+            - "0.45"
+            - "--max-num-seqs"
+            - "2"
+            - "--max-model-len"
+            - "4096"
+            - "--limit-mm-per-prompt"
+            - '{"audio":1}'
+            - "--max-num-batched-tokens"
+            - "4096"
+            - "--enforce-eager"
+          env:
+            - {name: NVIDIA_VISIBLE_DEVICES, value: "all"}
+            - {name: NVIDIA_DISABLE_REQUIRE, value: "1"}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: TRANSFORMERS_OFFLINE, value: "1"}
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 60
+      volumes:
+        - name: hf
+          hostPath: {path: /scratch/huggingface, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scribe-asr
+  namespace: meeting-scribe
+spec:
+  clusterIP: 10.43.200.3
+  selector:
+    app: scribe-asr
+  ports:
+    - {port: 8003, targetPort: 8000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scribe-translate
+  namespace: meeting-scribe
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: scribe-translate
+  template:
+    metadata:
+      labels:
+        app: scribe-translate
+        meeting-scribe.sddc.info/gpu: "true"
+    spec:
+      runtimeClassName: nvidia
+      containers:
+        - name: vllm
+          image: docker.io/vllm/vllm-openai:v0.25.1
+          args:
+            - "--model"
+            - "JunHowie/Qwen3-4B-Instruct-2507-GPTQ-Int8"
+            - "--gpu-memory-utilization"
+            - "0.50"
+            - "--max-model-len"
+            - "4096"
+            - "--max-num-seqs"
+            - "4"
+            - "--enforce-eager"
+          env:
+            - {name: NVIDIA_VISIBLE_DEVICES, value: "all"}
+            - {name: NVIDIA_DISABLE_REQUIRE, value: "1"}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: TRANSFORMERS_OFFLINE, value: "1"}
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 60
+      volumes:
+        - name: hf
+          hostPath: {path: /scratch/huggingface, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scribe-translate
+  namespace: meeting-scribe
+spec:
+  clusterIP: 10.43.200.11
+  selector:
+    app: scribe-translate
+  ports:
+    - {port: 8011, targetPort: 8000}
